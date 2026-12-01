@@ -73,3 +73,7 @@ pnpm run github-telemetry -- --repo owner/repo --start 2026-01-01 --end 2026-08-
 ```
 
 For the reusable local dataset workflow, use the `repo-telemetry` commands in [Get Started](docs/GET_STARTED.md).
+
+## License
+
+This project is available under the [MIT License](LICENSE).
