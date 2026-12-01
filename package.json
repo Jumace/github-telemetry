@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.23.0",
   "description": "Collect repository history and generate local code and GitHub telemetry analyses",
   "engines": {
     "node": ">=22.5.0"
   },
   "scripts": {
     "build": "tsc",
-    "lint": "eslint .",
+    "lint": "oxlint",
     "test": "vitest run",
     "github-telemetry": "tsx src/cli.ts",
     "repo-telemetry": "tsx src/repo-cli.ts"
@@ -24,9 +25,8 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "eslint": "^9.0.0",
+    "oxlint": "1.96.0",
     "tsx": "^4.19.0",
-    "typescript-eslint": "^8.0.0",
     "vitest": "^3.2.0"
   }
 }

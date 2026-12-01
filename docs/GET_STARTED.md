@@ -3,19 +3,22 @@
 ## Requirements
 
 - Node.js 22.5 or newer (`node:sqlite` is used for the local dataset).
+- pnpm 12.23.0 (the project pins this version in `package.json`).
 - Git installed and available on `PATH` for local collection.
 - GitHub CLI (`gh`) authenticated with `gh auth login` for GitHub collection.
 
 ## Install
 
+Install pnpm using the [official instructions](https://pnpm.io/installation), selecting version 12.23.0, then install the locked dependencies:
+
 ```sh
-npm install
+pnpm install --frozen-lockfile
 ```
 
 ## Collect local Git history
 
 ```sh
-npm run repo-telemetry -- collect git \
+pnpm run repo-telemetry -- collect git \
   --repo /path/to/checkout \
   --dataset .github-telemetry/dataset.sqlite
 ```
@@ -28,7 +31,7 @@ Authenticate once with GitHub CLI:
 
 ```sh
 gh auth login
-npm run repo-telemetry -- collect github \
+pnpm run repo-telemetry -- collect github \
   --repo owner/repo \
   --dataset .github-telemetry/dataset.sqlite
 ```
@@ -36,7 +39,7 @@ npm run repo-telemetry -- collect github \
 Pass `--refresh` to replace previously collected GitHub data:
 
 ```sh
-npm run repo-telemetry -- collect github \
+pnpm run repo-telemetry -- collect github \
   --repo owner/repo \
   --dataset .github-telemetry/dataset.sqlite \
   --refresh
@@ -47,11 +50,11 @@ npm run repo-telemetry -- collect github \
 Analysis results are JSON. By default, JSON is written to stdout; `--output` saves it to a file.
 
 ```sh
-npm run repo-telemetry -- analyze code-lifecycle \
+pnpm run repo-telemetry -- analyze code-lifecycle \
   --dataset .github-telemetry/dataset.sqlite \
   --output reports/code-lifecycle.json
 
-npm run repo-telemetry -- analyze pr-activity \
+pnpm run repo-telemetry -- analyze pr-activity \
   --dataset .github-telemetry/dataset.sqlite \
   --repo owner/repo \
   --start 2026-01-01 \
@@ -68,11 +71,11 @@ npm run repo-telemetry -- analyze pr-activity \
 Rendering is a separate step and reads the analysis JSON file:
 
 ```sh
-npm run repo-telemetry -- render pr-activity \
+pnpm run repo-telemetry -- render pr-activity \
   --input reports/pr-activity.json \
   --output reports/pr-activity.html
 
-npm run repo-telemetry -- render code-lifecycle \
+pnpm run repo-telemetry -- render code-lifecycle \
   --input reports/code-lifecycle.json \
   --output reports/code-lifecycle.html
 ```
@@ -86,7 +89,7 @@ Generated analysis JSON and HTML examples use `reports/`, which is ignored by Gi
 The original command remains for compatibility. It fetches/caches GitHub data and directly writes HTML:
 
 ```sh
-npm run github-telemetry -- \
+pnpm run github-telemetry -- \
   --repo owner/repo \
   --start 2026-01-01 \
   --end 2026-08-21

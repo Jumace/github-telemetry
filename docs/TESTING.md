@@ -3,10 +3,12 @@
 ## Run checks
 
 ```sh
-npm test
-npm run build
-npm run lint
+pnpm test
+pnpm build
+pnpm lint
 ```
+
+`pnpm lint` runs Oxlint using the checked-in `.oxlintrc.json` configuration.
 
 ## Test approach
 
@@ -29,11 +31,11 @@ For a new analysis, add a behavior test against the dataset interface first, imp
 For local Git collection, use a temporary or disposable repository:
 
 ```sh
-npm run repo-telemetry -- collect git --repo /path/to/checkout --dataset /tmp/repo.sqlite
-npm run repo-telemetry -- analyze code-lifecycle \
+pnpm run repo-telemetry -- collect git --repo /path/to/checkout --dataset /tmp/repo.sqlite
+pnpm run repo-telemetry -- analyze code-lifecycle \
   --dataset /tmp/repo.sqlite \
   --output reports/code-lifecycle.json
-npm run repo-telemetry -- render code-lifecycle \
+pnpm run repo-telemetry -- render code-lifecycle \
   --input reports/code-lifecycle.json \
   --output reports/code-lifecycle.html
 ```

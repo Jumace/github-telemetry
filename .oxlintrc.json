@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/report.ts"],
+      "rules": {
+        "no-useless-escape": "off"
+      }
+    }
+  ],
+  "ignorePatterns": ["dist/**", "reports/**"]
+}

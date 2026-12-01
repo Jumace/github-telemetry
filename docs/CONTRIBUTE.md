@@ -2,9 +2,11 @@
 
 ## Development setup
 
-1. Install Node.js 22.5 or newer.
-2. Clone the repository and run `npm install`.
-3. Run `npm test`, `npm run build`, and `npm run lint`.
+1. Install Node.js 22.5 or newer and pnpm 12.23.0.
+2. Clone the repository and run `pnpm install --frozen-lockfile`.
+3. Run `pnpm test`, `pnpm build`, and `pnpm lint`.
+
+Oxlint is the project linter. Update `.oxlintrc.json` when changing lint rules; do not add an ESLint configuration.
 
 ## Design guidelines
 
@@ -21,7 +23,7 @@
 - Add or update behavior tests for the public interface.
 - Keep each change focused and preserve the existing compatibility command.
 - Update the relevant documentation chapter when CLI behavior, data shape, or metric semantics change.
-- Run `npm test`, `npm run build`, and `npm run lint` before submitting.
+- Run `pnpm test`, `pnpm build`, and `pnpm lint` before submitting.
 
 ## Reporting issues
 

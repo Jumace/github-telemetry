@@ -13,20 +13,20 @@ Repository Telemetry collects repository history into a local dataset, then runs
 - [Deployment](docs/DEPLOYMENT.md) — packaging and runtime requirements.
 - [Code of Conduct](docs/CODE_OF_CONDUCT.md).
 
-Node.js 22.5 or newer is required for the built-in `node:sqlite` module.
+Node.js 22.5 or newer and pnpm 12.23.0 are required. The pnpm version is pinned in `package.json`; Node.js provides the built-in `node:sqlite` module.
 
 Generated analysis JSON and HTML reports belong in `reports/`; Git ignores that directory. Local collection data belongs in `.github-telemetry/`, which is also ignored.
 
 ## Quick workflow
 
 ```sh
-npm run repo-telemetry -- collect git \
+pnpm run repo-telemetry -- collect git \
   --repo /path/to/checkout \
   --dataset .github-telemetry/dataset.sqlite
-npm run repo-telemetry -- analyze code-lifecycle \
+pnpm run repo-telemetry -- analyze code-lifecycle \
   --dataset .github-telemetry/dataset.sqlite \
   --output reports/code-lifecycle.json
-npm run repo-telemetry -- render code-lifecycle \
+pnpm run repo-telemetry -- render code-lifecycle \
   --input reports/code-lifecycle.json \
   --output reports/code-lifecycle.html
 ```
@@ -38,7 +38,7 @@ See [Get Started](docs/GET_STARTED.md) for GitHub collection and PR activity com
 The original one-command GitHub report remains available:
 
 ```sh
-npm run github-telemetry -- --repo owner/repo --start 2026-01-01 --end 2026-08-21
+pnpm run github-telemetry -- --repo owner/repo --start 2026-01-01 --end 2026-08-21
 ```
 
 For the reusable local dataset workflow, use the `repo-telemetry` commands in [Get Started](docs/GET_STARTED.md).
