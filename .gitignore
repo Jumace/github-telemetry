@@ -1,4 +1,5 @@
 node_modules/
 dist/
-reports/*.html
+reports/
+.github-telemetry/
 .DS_Store

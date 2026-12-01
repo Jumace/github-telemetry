@@ -1,0 +1,124 @@
+# Architecture
+
+Repository Telemetry separates source collection from analysis and presentation. The local dataset is the durable collection of facts; analyses interpret those facts into serializable JSON results.
+
+## Content
+
+- [Overall Structure](#overall-structure)
+- [Data Flow](#data-flow)
+- [Modules and Seams](#modules-and-seams)
+- [Dataset and Data Model](#dataset-and-data-model)
+- [Analyses](#analyses)
+- [Technical Decisions](#technical-decisions)
+- [Current Limitations](#current-limitations)
+- [Extension Guide](#extension-guide)
+
+## Overall Structure
+
+```text
+Git checkout ──┐
+               ├─ collectors ─> SQLite dataset ─> analyses ─> JSON ─> renderers
+GitHub API ────┘                 reusable facts              optional HTML
+```
+
+The responsibilities are deliberately distinct:
+
+1. **Collectors** obtain and normalize facts from Git or GitHub.
+2. **Dataset** persists and retrieves normalized facts locally.
+3. **Analyses** compute answers from the dataset without doing source I/O.
+4. **Renderers** consume saved analysis results and present them to people.
+5. **CLI** composes these modules and handles user options and output paths.
+
+## Data Flow
+
+### Local Git
+
+`collect git` walks commits reachable from refs in the supplied checkout. It persists commit metadata and per-file change records, including zero-context diff hunks and old/new file snapshots. Existing commits are skipped on later collection.
+
+### GitHub
+
+`collect github` fetches pull requests and available issue/review comments through the authenticated `gh` CLI and stores the resulting records in the dataset. `--refresh` replaces the stored snapshot for that GitHub repository.
+
+### Analysis and rendering
+
+`analyze` reads dataset records and emits JSON. It does not fetch from GitHub. `render pr-activity` and `render code-lifecycle` read result JSON and produce standalone HTML files. This split means a renderer can be rerun or replaced without recollecting facts or recomputing the analysis.
+
+## Modules and Seams
+
+| Module | Responsibility |
+| --- | --- |
+| `src/collection/git.ts` | Read Git commit metadata, diffs, and file snapshots. |
+| `src/github.ts` | GitHub CLI/API retrieval and response normalization. |
+| `src/dataset/sqlite.ts` | SQLite persistence behind the `Dataset` interface. |
+| `src/dataset/memory.ts` | In-memory `Dataset` adapter for tests. |
+| `src/domain/history.ts` | Shared domain records and the dataset interface. |
+| `src/history/line-tracker.ts` | Internally track line identities and lifecycle facts from collected diffs. |
+| `src/history/function-tracker.ts` | Internally track function identities and lifecycle facts from snapshots. |
+| `src/analysis/code-lifecycle.ts` | Aggregate the internal facts into user-facing lifecycle metrics. |
+| `src/analysis/pr-activity.ts` | Derive daily PR and discussion activity. |
+| `src/report.ts` | Render PR activity result data as HTML. |
+| `src/render/code-lifecycle.ts` | Render code-lifecycle JSON as a standalone HTML summary. |
+| `src/repo-cli.ts` | Unified collection, analysis, and render commands. |
+| `src/cli.ts` | Retained compatibility command for direct GitHub HTML reporting. |
+
+An interface is useful where behavior varies: Git versus GitHub sources, SQLite versus an in-memory dataset, and JSON versus HTML output. Keep internal helpers private until a second real adapter or caller justifies widening an interface.
+
+## Dataset and Data Model
+
+The SQLite file stores:
+
+- commits, parent SHAs, author/committer timestamps, and messages;
+- file changes, paths, statuses, counts, diff hunks, and content snapshots;
+- GitHub pull request records and available comments, keyed by repository.
+
+Use one SQLite dataset per local Git repository. The dataset is local and reusable, but is not a historical mirror of every remote state. Git facts are limited to history available in the checkout; GitHub facts are limited to data currently available from the API and the last collection/refresh.
+
+Schema changes should be backward-compatible where practical and performed during dataset open. The SQLite adapter owns storage details; analysis code should use the `Dataset` interface rather than SQL.
+
+## Analyses
+
+### `code-lifecycle`
+
+The user-facing code-history analysis. It summarizes lines and functions separately, so their different identity rules do not get mixed into one population. For both groups it reports population, time-to-first-change median/p75/p90, changed-within 1/7/30/90-day rates, survival at those ages, revision-count buckets, and average revisions.
+
+It also groups results by introduction month and directory. Fixed-window metrics use only entities old enough to have been observed for the full window; the output includes the eligible count and rate for each window. This avoids treating recently introduced entities as if they had remained unchanged for 90 days. “Changed within” includes the first edit or removal. “Surviving” means the tracked identity has not been removed by that age.
+
+The line and function trackers are implementation modules, not the primary CLI analyses. Line identities are derived from diff hunks; function identities use TypeScript/JavaScript path, declaration kind, and name. A deletion is counted as a change. The analysis does not classify changes as fixes or infer intent.
+
+Lines are replaced as identities when a diff removes and adds a line, so their revision count is generally zero or one. Functions can persist through multiple body/signature revisions and therefore provide a more informative revision-frequency distribution.
+
+### `pr-activity`
+
+Aggregates daily PR creation, open PR count, comments on open PRs, and new comments, including bot breakdowns. The result follows the `ReportData` JSON shape used by the HTML renderer.
+
+## Technical Decisions
+
+- **TypeScript and Node.js:** leverage the existing codebase and type checking.
+- **SQLite (`node:sqlite`):** provide durable local, queryable storage without an external database server or runtime database dependency.
+- **JSON analysis results:** keep results portable, inspectable, and usable by scripts.
+- **Standalone HTML rendering:** keep the report easy to share and usable offline.
+- **GitHub CLI (`gh`):** reuse its authentication and API access rather than introducing token handling.
+
+## Current Limitations
+
+- A checkout may be shallow or omit refs; collection cannot infer missing history.
+- GitHub collection reflects available API data, not exact historic snapshots; deleted comments cannot be recovered.
+- GitHub dataset records are reused until `--refresh` is requested.
+- Line identity across large rewrites or refactors is uncertain, and line revision counts are limited by replacement semantics.
+- Function identity is based on path, declaration kind, and name.
+- “Changed” is not equivalent to “fixed.” The tool reports timing and frequency only; it does not infer intent.
+- HTML rendering supports PR activity and code-lifecycle JSON. Generated files should be written under `reports/`, which Git ignores.
+
+## Extension Guide
+
+### Add a collector
+
+Normalize source data into records in `src/domain/history.ts`, expose persistence through `Dataset`, and keep source-specific transport details inside the collector. Add tests at the collector/dataset interfaces.
+
+### Add an analysis
+
+Create an analysis function that takes `Dataset` plus explicit options and returns a serializable result. Do not fetch source data or write HTML from the analysis. Add a CLI selection and tests using `MemoryDataset`.
+
+### Add a renderer
+
+Make the renderer accept the saved JSON result shape. Add a separate CLI command so presentation can be repeated without collection or analysis. Escape untrusted values in generated HTML.

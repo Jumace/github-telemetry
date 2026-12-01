@@ -1,33 +1,44 @@
-# GitHub Telemetry
+# Repository Telemetry
 
-Generate a standalone HTML report showing daily pull request and discussion activity for a GitHub repository.
+Repository Telemetry collects repository history into a local dataset, then runs repeatable analyses against that data. Results are JSON; supported results can be rendered as standalone HTML.
 
-## Usage
+## Start here
 
-Install dependencies and run the CLI from any directory:
+- [Get Started](docs/GET_STARTED.md) — install, collect, analyze, and render.
+- [Project Background](docs/PROJECT_BACKGROUND.md) — the idea and goals.
+- [Architecture](docs/ARCHITECTURE.md) — data flow, modules, and design decisions.
+- [Glossary](docs/GLOSSARY.md) — project terms and metric definitions.
+- [Testing](docs/TESTING.md) — run and extend tests.
+- [Contributing](docs/CONTRIBUTE.md) — development workflow.
+- [Deployment](docs/DEPLOYMENT.md) — packaging and runtime requirements.
+- [Code of Conduct](docs/CODE_OF_CONDUCT.md).
+
+Node.js 22.5 or newer is required for the built-in `node:sqlite` module.
+
+Generated analysis JSON and HTML reports belong in `reports/`; Git ignores that directory. Local collection data belongs in `.github-telemetry/`, which is also ignored.
+
+## Quick workflow
 
 ```sh
-npm install
+npm run repo-telemetry -- collect git \
+  --repo /path/to/checkout \
+  --dataset .github-telemetry/dataset.sqlite
+npm run repo-telemetry -- analyze code-lifecycle \
+  --dataset .github-telemetry/dataset.sqlite \
+  --output reports/code-lifecycle.json
+npm run repo-telemetry -- render code-lifecycle \
+  --input reports/code-lifecycle.json \
+  --output reports/code-lifecycle.html
+```
+
+See [Get Started](docs/GET_STARTED.md) for GitHub collection and PR activity commands.
+
+## Compatibility command
+
+The original one-command GitHub report remains available:
+
+```sh
 npm run github-telemetry -- --repo owner/repo --start 2026-01-01 --end 2026-08-21
 ```
 
-Use `--output path/to/report.html` to choose the output location. The command uses the authenticated `gh` CLI, so run `gh auth login` first. The repository must be supplied in `OWNER/REPO` format and does not need to be the current checkout.
-
-Raw GitHub data is cached under `.github-telemetry/cache/` and reused on later runs. Cached data is never refreshed automatically. Use `--refresh` to manually replace it, or `--cache path` to choose a different cache file. The command prints whether cached or freshly fetched data is being used.
-
-GraphQL retrieval keeps PR metadata and comments in separate bounded queries to stay below GitHub's query-node limit. It currently retrieves up to 100 issue comments and 50 review threads with up to 50 comments each per pull request. If a PR exceeds those limits, the run fails rather than silently producing incomplete data.
-
-If GitHub returns an abuse-detection or HTTP 429 response, progress is saved under `.github-telemetry/`. Re-run the same command to resume. Use `--checkpoint path` to override the checkpoint location or `--no-resume` to ignore cached and checkpoint progress. Other API failures do not create or update checkpoint state.
-
-The report includes daily PRs created, bot-created PRs, PRs open at the UTC day cutoff, accumulated comments on those open PRs, and new comments created while PRs were open. The chart series can be toggled independently.
-
-Values are reconstructed from current GitHub API timestamps rather than historical snapshots. Deleted comments and unavailable historical state cannot be recovered.
-
-The generated report includes labeled series for PR counts and comment counts. Use the `From` and `To` date controls to narrow the chart, summary cards, and table to any inclusive range available in the report.
-
-## Development
-
-```sh
-npm test
-npm run build
-```
+For the reusable local dataset workflow, use the `repo-telemetry` commands in [Get Started](docs/GET_STARTED.md).

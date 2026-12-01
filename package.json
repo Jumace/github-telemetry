@@ -3,25 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Generate historical GitHub pull request telemetry reports",
+  "description": "Collect repository history and generate local code and GitHub telemetry analyses",
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "scripts": {
     "build": "tsc",
     "lint": "eslint .",
     "test": "vitest run",
-    "github-telemetry": "tsx src/cli.ts"
+    "github-telemetry": "tsx src/cli.ts",
+    "repo-telemetry": "tsx src/repo-cli.ts"
   },
   "bin": {
-    "github-telemetry": "dist/cli.js"
+    "github-telemetry": "dist/cli.js",
+    "repo-telemetry": "dist/repo-cli.js"
   },
   "dependencies": {
-    "commander": "^14.0.0"
+    "commander": "^14.0.0",
+    "typescript": "^5.9.3"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "eslint": "^9.0.0",
-    "typescript-eslint": "^8.0.0",
     "tsx": "^4.19.0",
-    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.0.0",
     "vitest": "^3.2.0"
   }
 }
