@@ -5,7 +5,7 @@ function escapeHtml(value: string): string {
 }
 
 export function renderReport(data: ReportData): string {
-  const title = `GitHub telemetry: ${data.repository}`
+  const title = `RepoCrumbs: GitHub PR activity for ${data.repository}`
   const json = JSON.stringify(data).replaceAll("</", "<\\/")
   const rows = data.points
     .map(

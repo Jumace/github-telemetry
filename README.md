@@ -1,6 +1,6 @@
-# Repository Telemetry
+# RepoCrumbs
 
-Repository Telemetry is a local tool for exploring what happened in a software repository. It collects Git history and GitHub pull-request discussions into a reusable SQLite dataset, then runs analyses against those facts. Analyses produce JSON; supported results can also be rendered as standalone HTML.
+RepoCrumbs is a local tool for exploring what happened in a software repository. It collects Git history and GitHub pull-request discussions into a reusable SQLite dataset, then runs analyses against those facts. Analyses produce JSON; supported results can also be rendered as standalone HTML.
 
 ## What it does
 
@@ -17,7 +17,7 @@ It is still being developed. The data model, analysis definitions, and command-l
 
 ## When to use it
 
-Use Repository Telemetry when you want to:
+Use RepoCrumbs when you want to:
 
 - explore code churn, change timing, or stability across parts of a repository;
 - compare lifecycle summaries across introduction months or directories;
@@ -46,33 +46,36 @@ This is an early-stage project under active development, not a stable analytics 
 
 Node.js 22.5 or newer and pnpm 12.23.0 are required. The pnpm version is pinned in `package.json`; Node.js provides the built-in `node:sqlite` module.
 
-Generated analysis JSON and HTML reports belong in `reports/`; Git ignores that directory. Local collection data belongs in `.github-telemetry/`, which is also ignored.
+Generated analysis JSON and HTML reports belong in `reports/`; Git ignores that directory. Local collection data belongs in `.repocrumbs/`, which is also ignored.
 
 ## Quick workflow
 
 ```sh
-pnpm run repo-telemetry -- collect git \
+pnpm run repocrumbs collect git \
   --repo /path/to/checkout \
-  --dataset .github-telemetry/dataset.sqlite
-pnpm run repo-telemetry -- analyze code-lifecycle \
-  --dataset .github-telemetry/dataset.sqlite \
+  --dataset .repocrumbs/dataset.sqlite
+pnpm run repocrumbs analyze code-lifecycle \
+  --dataset .repocrumbs/dataset.sqlite \
   --output reports/code-lifecycle.json
-pnpm run repo-telemetry -- render code-lifecycle \
+pnpm run repocrumbs render code-lifecycle \
   --input reports/code-lifecycle.json \
   --output reports/code-lifecycle.html
 ```
 
 See [Get Started](docs/GET_STARTED.md) for GitHub collection and PR activity commands.
 
-## Compatibility command
+## Generate a PR activity report directly
 
-The original one-command GitHub report remains available:
+Fetch GitHub data and write a standalone HTML report in one command:
 
 ```sh
-pnpm run github-telemetry -- --repo owner/repo --start 2026-01-01 --end 2026-08-21
+pnpm run repocrumbs report github-pr-activity \
+  --repo owner/repo \
+  --start 2026-01-01 \
+  --end 2026-08-21
 ```
 
-For the reusable local dataset workflow, use the `repo-telemetry` commands in [Get Started](docs/GET_STARTED.md).
+For the reusable local dataset workflow, see [Get Started](docs/GET_STARTED.md).
 
 ## License
 

@@ -11,8 +11,8 @@ export class GitHubRateLimitError extends Error {
 }
 
 export function defaultCheckpointPath(repository: string, start: string, end: string): string {
-  const name = `github-telemetry_${repository.replaceAll("/", "_")}_${start}_${end}.checkpoint.json`
-  return path.join(process.cwd(), ".github-telemetry", name)
+  const name = `repocrumbs_${repository.replaceAll("/", "_")}_${start}_${end}.checkpoint.json`
+  return path.join(process.cwd(), ".repocrumbs", name)
 }
 
 export async function readCheckpoint(

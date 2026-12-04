@@ -18,9 +18,9 @@ pnpm install --frozen-lockfile
 ## Collect local Git history
 
 ```sh
-pnpm run repo-telemetry -- collect git \
+pnpm run repocrumbs collect git \
   --repo /path/to/checkout \
-  --dataset .github-telemetry/dataset.sqlite
+  --dataset .repocrumbs/dataset.sqlite
 ```
 
 This stores commits, file changes, diff hunks, and file snapshots in SQLite. Collection skips commits already stored in the dataset. Ensure the checkout has the branches and history you intend to analyze; shallow clones and missing refs result in incomplete collection.
@@ -31,17 +31,17 @@ Authenticate once with GitHub CLI:
 
 ```sh
 gh auth login
-pnpm run repo-telemetry -- collect github \
+pnpm run repocrumbs collect github \
   --repo owner/repo \
-  --dataset .github-telemetry/dataset.sqlite
+  --dataset .repocrumbs/dataset.sqlite
 ```
 
 Pass `--refresh` to replace previously collected GitHub data:
 
 ```sh
-pnpm run repo-telemetry -- collect github \
+pnpm run repocrumbs collect github \
   --repo owner/repo \
-  --dataset .github-telemetry/dataset.sqlite \
+  --dataset .repocrumbs/dataset.sqlite \
   --refresh
 ```
 
@@ -50,12 +50,12 @@ pnpm run repo-telemetry -- collect github \
 Analysis results are JSON. By default, JSON is written to stdout; `--output` saves it to a file.
 
 ```sh
-pnpm run repo-telemetry -- analyze code-lifecycle \
-  --dataset .github-telemetry/dataset.sqlite \
+pnpm run repocrumbs analyze code-lifecycle \
+  --dataset .repocrumbs/dataset.sqlite \
   --output reports/code-lifecycle.json
 
-pnpm run repo-telemetry -- analyze pr-activity \
-  --dataset .github-telemetry/dataset.sqlite \
+pnpm run repocrumbs analyze pr-activity \
+  --dataset .repocrumbs/dataset.sqlite \
   --repo owner/repo \
   --start 2026-01-01 \
   --end 2026-08-21 \
@@ -71,28 +71,28 @@ pnpm run repo-telemetry -- analyze pr-activity \
 Rendering is a separate step and reads the analysis JSON file:
 
 ```sh
-pnpm run repo-telemetry -- render pr-activity \
+pnpm run repocrumbs render pr-activity \
   --input reports/pr-activity.json \
   --output reports/pr-activity.html
 
-pnpm run repo-telemetry -- render code-lifecycle \
+pnpm run repocrumbs render code-lifecycle \
   --input reports/code-lifecycle.json \
   --output reports/code-lifecycle.html
 ```
 
 Open the generated self-contained HTML file in a browser. PR activity includes an interactive chart, date range controls, series toggles, summary values, and a daily table. Code lifecycle includes summary cards, change/survival bars, revision-frequency tables, and expandable cohort/directory breakdowns.
 
-Generated analysis JSON and HTML examples use `reports/`, which is ignored by Git. The default dataset location, `.github-telemetry/`, is also ignored because it contains local collection data.
+Generated analysis JSON and HTML examples use `reports/`, which is ignored by Git. The default dataset location, `.repocrumbs/`, is also ignored because it contains local collection data.
 
-## Existing one-command report
+## Generate a PR activity report directly
 
-The original command remains for compatibility. It fetches/caches GitHub data and directly writes HTML:
+This command fetches/caches GitHub data and directly writes HTML:
 
 ```sh
-pnpm run github-telemetry -- \
+pnpm run repocrumbs report github-pr-activity \
   --repo owner/repo \
   --start 2026-01-01 \
   --end 2026-08-21
 ```
 
-The unified local workflow is preferred when you want a reusable dataset, JSON analysis output, or a separate render step.
+Use the collect/analyze/render workflow when you want a reusable dataset, JSON analysis output, or a separate render step.

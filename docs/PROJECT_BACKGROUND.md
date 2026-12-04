@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Repository Telemetry helps answer questions about what happened in a code repository. The initial implementation produces GitHub pull request and discussion activity reports. The broader direction is to collect repository facts once and make them available for multiple local analyses.
+RepoCrumbs helps answer questions about what happened in a code repository. The initial implementation produces GitHub pull request and discussion activity reports. The broader direction is to collect repository facts once and make them available for multiple local analyses.
 
 Examples of questions include:
 

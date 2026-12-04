@@ -1,6 +1,6 @@
 # Architecture
 
-Repository Telemetry separates source collection from analysis and presentation. The local dataset is the durable collection of facts; analyses interpret those facts into serializable JSON results.
+RepoCrumbs separates source collection from analysis and presentation. The local dataset is the durable collection of facts; analyses interpret those facts into serializable JSON results.
 
 ## Content
 
@@ -59,7 +59,7 @@ The responsibilities are deliberately distinct:
 | `src/report.ts` | Render PR activity result data as HTML. |
 | `src/render/code-lifecycle.ts` | Render code-lifecycle JSON as a standalone HTML summary. |
 | `src/repo-cli.ts` | Unified collection, analysis, and render commands. |
-| `src/cli.ts` | Retained compatibility command for direct GitHub HTML reporting. |
+| `src/github-report-command.ts` | Direct GitHub PR activity report subcommand. |
 
 An interface is useful where behavior varies: Git versus GitHub sources, SQLite versus an in-memory dataset, and JSON versus HTML output. Keep internal helpers private until a second real adapter or caller justifies widening an interface.
 

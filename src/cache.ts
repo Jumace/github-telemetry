@@ -4,7 +4,7 @@ import path from "node:path"
 import type { PullRequest, TelemetryCache } from "./model.js"
 
 export function defaultCachePath(repository: string): string {
-  return path.join(process.cwd(), ".github-telemetry", "cache", `github-telemetry_${repository.replaceAll("/", "_")}.json`)
+  return path.join(process.cwd(), ".repocrumbs", "cache", `repocrumbs_${repository.replaceAll("/", "_")}.json`)
 }
 
 export async function readCache(cachePath: string, repository: string, includeIncomplete = false): Promise<TelemetryCache | null> {

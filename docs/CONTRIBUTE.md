@@ -21,7 +21,7 @@ Oxlint is the project linter. Update `.oxlintrc.json` when changing lint rules; 
 ## Change workflow
 
 - Add or update behavior tests for the public interface.
-- Keep each change focused and preserve the existing compatibility command.
+- Keep each change focused and expose CLI workflows under the `repocrumbs` command.
 - Update the relevant documentation chapter when CLI behavior, data shape, or metric semantics change.
 - Run `pnpm test`, `pnpm build`, and `pnpm lint` before submitting.
 

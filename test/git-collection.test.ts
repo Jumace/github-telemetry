@@ -17,7 +17,7 @@ async function runGit(repositoryPath: string, args: string[]): Promise<void> {
 
 describe("collectGitRepository", () => {
   test("collects commits and zero-context file hunks", async () => {
-    const repositoryPath = await mkdtemp(path.join(os.tmpdir(), "github-telemetry-git-"))
+    const repositoryPath = await mkdtemp(path.join(os.tmpdir(), "repocrumbs-git-"))
     await runGit(repositoryPath, ["init", "-q"])
     await runGit(repositoryPath, ["config", "user.name", "Test User"])
     await runGit(repositoryPath, ["config", "user.email", "test@example.com"])

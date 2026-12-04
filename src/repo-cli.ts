@@ -8,6 +8,7 @@ import { analyzeCodeLifecycle } from "./analysis/code-lifecycle.js"
 import type { CodeLifecycleReport } from "./analysis/code-lifecycle.js"
 import { analyzePullRequestActivity } from "./analysis/pr-activity.js"
 import { fetchPullRequestsGraphql, validateRepository } from "./github.js"
+import { registerGithubPrActivityReportCommand } from "./github-report-command.js"
 import { renderReport } from "./report.js"
 import { renderCodeLifecycleReport } from "./render/code-lifecycle.js"
 import type { ReportData } from "./model.js"
@@ -16,7 +17,9 @@ import { collectGitRepository } from "./collection/git.js"
 import { SqliteDataset } from "./dataset/sqlite.js"
 
 const program = new Command()
-program.name("repo-telemetry").description("Collect repository history and run local analyses")
+program.name("repocrumbs").description("Collect repository history and run local analyses")
+
+registerGithubPrActivityReportCommand(program)
 
 function isCodeLifecycleReport(value: unknown): value is CodeLifecycleReport {
   if (!value || typeof value !== "object") return false

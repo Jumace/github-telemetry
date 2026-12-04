@@ -1,10 +1,10 @@
 {
-  "name": "github-telemetry",
+  "name": "repocrumbs",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.23.0",
-  "description": "Collect repository history and generate local code and GitHub telemetry analyses",
+  "description": "Collect repository history and generate local RepoCrumbs analyses",
   "engines": {
     "node": ">=22.5.0"
   },
@@ -12,12 +12,10 @@
     "build": "tsc",
     "lint": "oxlint",
     "test": "vitest run",
-    "github-telemetry": "tsx src/cli.ts",
-    "repo-telemetry": "tsx src/repo-cli.ts"
+    "repocrumbs": "tsx src/repo-cli.ts"
   },
   "bin": {
-    "github-telemetry": "dist/cli.js",
-    "repo-telemetry": "dist/repo-cli.js"
+    "repocrumbs": "dist/repo-cli.js"
   },
   "dependencies": {
     "commander": "^14.0.0",

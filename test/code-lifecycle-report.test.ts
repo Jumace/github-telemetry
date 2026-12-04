@@ -37,7 +37,7 @@ describe("renderCodeLifecycleReport", () => {
   test("renders lifecycle summaries and escapes data labels", () => {
     const html = renderCodeLifecycleReport(report)
 
-    expect(html).toContain("<title>Code lifecycle analysis</title>")
+    expect(html).toContain("<title>RepoCrumbs: Code lifecycle analysis</title>")
     expect(html).toContain("Median time to first change")
     expect(html).toContain("Revision frequency")
     expect(html).toContain("<h4>7 days</h4>")

@@ -2,7 +2,7 @@
 import { mkdir, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 
-import { Command } from "commander"
+import type { Command } from "commander"
 
 import { aggregate, validateDate } from "./aggregate.js"
 import { defaultCachePath, readCache, writeCache } from "./cache.js"
@@ -10,10 +10,12 @@ import { defaultCheckpointPath, GitHubRateLimitError, writeCheckpoint } from "./
 import { fetchPullRequestsGraphql, validateRepository } from "./github.js"
 import { renderReport } from "./report.js"
 
-const program = new Command()
-program
-  .name("github-telemetry")
-  .description("Generate historical GitHub pull request telemetry")
+export function registerGithubPrActivityReportCommand(program: Command): void {
+  program
+  .command("report")
+  .description("Generate standalone reports from GitHub")
+  .command("github-pr-activity")
+  .description("Generate a historical GitHub pull request activity report")
   .requiredOption("--repo <owner/name>", "GitHub repository in OWNER/REPO format")
   .requiredOption("--start <date>", "Inclusive UTC start date (YYYY-MM-DD)")
   .requiredOption("--end <date>", "Inclusive UTC end date (YYYY-MM-DD)")
@@ -48,7 +50,7 @@ program
         generatedAt: new Date().toISOString(),
         points: aggregate(pullRequests, start, end)
       }
-      const destination = output ?? path.join(process.cwd(), "reports", `github-telemetry_${repository.replace("/", "_")}_${start}_${end}.html`)
+      const destination = output ?? path.join(process.cwd(), "reports", `repocrumbs_${repository.replace("/", "_")}_${start}_${end}.html`)
       await mkdir(path.dirname(destination), { recursive: true })
       await writeFile(destination, renderReport(report), "utf8")
       await unlink(checkpointPath).catch(() => undefined)
@@ -68,5 +70,4 @@ program
       throw error
     }
   })
-
-await program.parseAsync()
+}

@@ -31,11 +31,11 @@ For a new analysis, add a behavior test against the dataset interface first, imp
 For local Git collection, use a temporary or disposable repository:
 
 ```sh
-pnpm run repo-telemetry -- collect git --repo /path/to/checkout --dataset /tmp/repo.sqlite
-pnpm run repo-telemetry -- analyze code-lifecycle \
+pnpm run repocrumbs collect git --repo /path/to/checkout --dataset /tmp/repo.sqlite
+pnpm run repocrumbs analyze code-lifecycle \
   --dataset /tmp/repo.sqlite \
   --output reports/code-lifecycle.json
-pnpm run repo-telemetry -- render code-lifecycle \
+pnpm run repocrumbs render code-lifecycle \
   --input reports/code-lifecycle.json \
   --output reports/code-lifecycle.html
 ```

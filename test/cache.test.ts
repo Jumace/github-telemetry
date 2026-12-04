@@ -8,7 +8,7 @@ import { readCache, writeCache } from "../src/cache.js"
 
 describe("cache", () => {
   test("distinguishes complete and incomplete raw data", async () => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), "github-telemetry-cache-"))
+    const directory = await mkdtemp(path.join(os.tmpdir(), "repocrumbs-cache-"))
     const cachePath = path.join(directory, "cache.json")
     await writeCache(cachePath, "owner/repo", [], false)
     expect(await readCache(cachePath, "owner/repo")).toBeNull()

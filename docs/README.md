@@ -21,4 +21,4 @@ Git / GitHub → collection → local SQLite dataset → analysis JSON → optio
 
 Collect source facts once, then analyze them locally. See [Project Background](PROJECT_BACKGROUND.md) for the motivation and [Architecture](ARCHITECTURE.md) for module responsibilities and limitations.
 
-Generated report files go in the Git-ignored `reports/` directory. The local SQLite dataset is usually kept in the Git-ignored `.github-telemetry/` directory.
+Generated report files go in the Git-ignored `reports/` directory. The local SQLite dataset is usually kept in the Git-ignored `.repocrumbs/` directory.

@@ -8,7 +8,7 @@ import { SqliteDataset } from "../src/dataset/sqlite.js"
 
 describe("SqliteDataset", () => {
   test("persists commits and file changes behind the dataset interface", async () => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), "github-telemetry-dataset-"))
+    const directory = await mkdtemp(path.join(os.tmpdir(), "repocrumbs-dataset-"))
     const dataset = await SqliteDataset.open(path.join(directory, "dataset.sqlite"))
     await dataset.addCommit({
       sha: "a",
