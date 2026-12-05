@@ -7,11 +7,6 @@ function escapeHtml(value: string): string {
 export function renderReport(data: ReportData): string {
   const title = `RepoCrumbs: GitHub PR activity for ${data.repository}`
   const json = JSON.stringify(data).replaceAll("</", "<\\/")
-  const rows = data.points
-    .map(
-      (point) => `<tr><td>${point.date}</td><td>${point.created} (${point.createdByBots} bot)</td><td>${point.open}</td><td>${point.comments} (${point.botComments} bot)</td><td>${point.newComments} (${point.newBotComments} bot)</td></tr>`
-    )
-    .join("")
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -23,7 +18,7 @@ export function renderReport(data: ReportData): string {
     body { max-width: 1280px; margin: 0 auto; padding: 32px 20px 64px; }
     h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 3.2rem); letter-spacing: -.04em; }
     .muted, .note { color: #9ca8b5; } .note { max-width: 850px; line-height: 1.5; }
-    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 28px 0; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 12px; margin: 28px 0; }
     .card { background: #1b222b; border: 1px solid #303b47; border-radius: 12px; padding: 16px; }
     .card strong { display: block; font-size: 1.8rem; margin-top: 6px; } .card span { color: #9ca8b5; font-size: .85rem; }
     .chart-wrap { background: #151b22; border: 1px solid #303b47; border-radius: 12px; padding: 16px; overflow-x: auto; }
@@ -39,7 +34,10 @@ export function renderReport(data: ReportData): string {
     .legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; } .legend-item { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid #303b47; border-radius: 7px; color: #c6d0da; font-size: .85rem; } label { cursor: pointer; }
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; } .dot.created { background: #6ee7b7; } .dot.open { background: #60a5fa; } .dot.comments { background: #fbbf24; } .dot.new-comments { background: #f472b6; }
     table { width: 100%; border-collapse: collapse; margin-top: 24px; font-size: .9rem; } th, td { padding: 9px; border-bottom: 1px solid #303b47; text-align: right; } th:first-child, td:first-child { text-align: left; }
-    @media (max-width: 700px) { .cards { grid-template-columns: repeat(2, 1fr); } body { padding: 22px 12px 42px; } }
+    details { margin-top: 24px; border: 1px solid #303b47; border-radius: 10px; padding: 0 14px 14px; }
+    summary { cursor: pointer; padding: 14px 0; color: #c6d0da; font-weight: 600; }
+    .table-wrap { overflow-x: auto; max-height: 70vh; }
+    @media (max-width: 700px) { body { padding: 22px 12px 42px; } }
   </style>
 </head>
 <body>
@@ -49,7 +47,7 @@ export function renderReport(data: ReportData): string {
   <div class="controls"><label class="control">From <input id="from-date" type="date" min="${data.start}" max="${data.end}" value="${data.start}"></label><label class="control">To <input id="to-date" type="date" min="${data.start}" max="${data.end}" value="${data.end}"></label></div>
   <section class="cards" id="cards"></section>
   <div class="chart-wrap"><div class="chart-area"><svg id="chart" role="img" aria-label="GitHub pull request and comment telemetry"></svg><div id="tooltip" class="tooltip"></div></div><div class="legend" id="legend"></div></div>
-  <table><thead><tr><th>Date</th><th>Created PRs</th><th>Open PRs</th><th>Comments on open PRs</th><th>New comments</th></tr></thead><tbody id="table-body">${rows}</tbody></table>
+  <details class="daily-table"><summary>Show daily data table</summary><div class="table-wrap"><table><thead><tr><th>Date</th><th>Created PRs</th><th>Open PRs</th><th>Comments on open PRs</th><th>New comments</th></tr></thead><tbody id="table-body"></tbody></table></div></details>
   <script>
     const data = ${json};
     const series = [
@@ -90,10 +88,15 @@ export function renderReport(data: ReportData): string {
       chart.querySelectorAll('.point').forEach((point) => point.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; }));
       const latest = points[points.length - 1], totalCreated = points.reduce((sum, point) => sum + point.created, 0), peakOpen = Math.max(...points.map((point) => point.open));
       document.getElementById('cards').innerHTML = [['Created PRs', totalCreated], ['Peak open PRs', peakOpen], ['Latest open PRs', latest.open], ['Latest comments', latest.comments]].map(([label, value]) => '<div class="card"><span>' + label + '</span><strong>' + value + '</strong></div>').join('');
-      document.getElementById('table-body').innerHTML = points.map((point) => '<tr><td>' + point.date + '</td><td>' + point.created + ' (' + point.createdByBots + ' bot)</td><td>' + point.open + '</td><td>' + point.comments + ' (' + point.botComments + ' bot)</td><td>' + point.newComments + ' (' + point.newBotComments + ' bot)</td></tr>').join('');
+      const tableDetails = document.querySelector('.daily-table');
+      tableDetails.querySelector('summary').textContent = 'Show daily data table (' + points.length + ' days in selected range)';
+      if (tableDetails.open) {
+        document.getElementById('table-body').innerHTML = points.map((point) => '<tr><td>' + point.date + '</td><td>' + point.created + ' (' + point.createdByBots + ' bot)</td><td>' + point.open + '</td><td>' + point.comments + ' (' + point.botComments + ' bot)</td><td>' + point.newComments + ' (' + point.newBotComments + ' bot)</td></tr>').join('');
+      }
     }
     document.getElementById('legend').innerHTML = series.map((item) => '<label class="legend-item"><input type="checkbox" data-key="' + item.key + '" checked><span class="dot ' + item.className + '"></span>' + item.label + ' (' + (item.axis === 'pr' ? 'PR count' : 'comment count') + ')</label>').join('');
     document.querySelectorAll("input[data-key]").forEach((input) => input.addEventListener("change", (event) => { const target = event.currentTarget; if (!(target instanceof HTMLInputElement)) return; visible[target.dataset.key] = target.checked; render(); }));
+    document.querySelector('.daily-table').addEventListener('toggle', (event) => { if (event.currentTarget.open) render(); });
     document.getElementById('from-date').addEventListener('change', render); document.getElementById('to-date').addEventListener('change', render);
     render(); window.addEventListener("resize", render);
   </script>

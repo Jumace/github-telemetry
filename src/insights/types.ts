@@ -38,6 +38,7 @@ export type InsightRunOverrides = { start?: string; end?: string }
 
 export type InsightDefinition<TInsight extends ReportInsight> = {
   type: TInsight["type"]
+  label: string
   parseConfig(value: unknown, label: string): TInsight
   applyOverrides(insight: TInsight, overrides: InsightRunOverrides): TInsight
   requiredSources(insight: TInsight): InsightSourceRequest[]

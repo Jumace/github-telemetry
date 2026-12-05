@@ -96,7 +96,7 @@ Lines are replaced as identities when a diff removes and adds a line, so their r
 
 Aggregates daily PR creation, open PR count, comments on open PRs, and new comments, including bot breakdowns. The result follows the `ReportData` JSON shape used by the HTML renderer.
 
-`run` reads `.repocrumbs.jsonc`, collects only the sources required by its requested insights, and emits one JSON report bundle with optional HTML. Group runs continue after per-repository failures and report errors; combined metrics include only successful repositories when requested. Code history is read from a matching local checkout when available, otherwise Git fetches selected branches into a dataset-scoped bare mirror.
+`run` reads `.repocrumbs.jsonc`, collects only the sources required by its requested insights, and emits one JSON report bundle with optional HTML. Group runs continue after per-repository failures and report errors; combined metrics include only successful repositories when requested. Code history is read from a matching local checkout when available, otherwise Git fetches selected branches into a dataset-scoped bare mirror. The standalone HTML bundle composes each insight's independent renderer in accessible insight and repository tabs.
 
 ## Technical Decisions
 

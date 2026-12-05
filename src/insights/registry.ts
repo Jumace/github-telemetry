@@ -29,3 +29,7 @@ export function applyInsightOverrides(insight: ReportInsight, overrides: { start
 export function renderInsightResult(type: ReportInsight["type"], result: unknown): string {
   return insights[type].render(result)
 }
+
+export function insightLabel(type: ReportInsight["type"]): string {
+  return insights[type].label
+}

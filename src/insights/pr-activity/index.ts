@@ -6,6 +6,7 @@ import type { InsightDefinition, PullRequestActivityInsight } from "../types.js"
 
 export const pullRequestActivityInsight: InsightDefinition<PullRequestActivityInsight> = {
   type: "pr-activity",
+  label: "PR activity",
   parseConfig: parsePullRequestActivityInsight,
   applyOverrides: (insight, overrides) => {
     const start = overrides.start ?? insight.start

@@ -5,6 +5,7 @@ import type { CodeLifecycleInsight, InsightDefinition } from "../types.js"
 
 export const codeLifecycleInsight: InsightDefinition<CodeLifecycleInsight> = {
   type: "code-lifecycle",
+  label: "Code lifecycle",
   parseConfig: parseCodeLifecycleInsight,
   applyOverrides: (insight) => insight,
   requiredSources: (insight) => [{

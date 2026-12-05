@@ -32,5 +32,8 @@ describe("renderReport", () => {
     expect(html).toContain("chart.setAttribute('class', showMarkers ? '' : 'points-hidden')")
     expect(html).toContain('class="tooltip"')
     expect(html).toContain("tooltip-row")
+    expect(html).toContain("<details class=\"daily-table\"><summary>Show daily data table")
+    expect(html).toContain('<tbody id="table-body"></tbody>')
+    expect(html).toContain("if (tableDetails.open)")
   })
 })
