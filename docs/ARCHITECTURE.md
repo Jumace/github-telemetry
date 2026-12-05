@@ -1,6 +1,6 @@
 # Architecture
 
-RepoCrumbs separates source collection from analysis and presentation. The local dataset is the durable collection of facts; analyses interpret those facts into serializable JSON results.
+RepoCrumbs is organized around user-facing insights. Each insight declares its configuration, required source facts, analysis, and rendering; shared collectors and the local dataset remain infrastructure used by multiple insights.
 
 ## Content
 
@@ -56,13 +56,13 @@ The responsibilities are deliberately distinct:
 | `src/domain/repository.ts` | Normalize host-qualified repository identities independently of local paths. |
 | `src/history/line-tracker.ts` | Internally track line identities and lifecycle facts from collected diffs. |
 | `src/history/function-tracker.ts` | Internally track function identities and lifecycle facts from snapshots. |
-| `src/analysis/code-lifecycle.ts` | Aggregate the internal facts into user-facing lifecycle metrics. |
-| `src/analysis/pr-activity.ts` | Derive daily PR and discussion activity. |
-| `src/report.ts` | Render PR activity result data as HTML. |
-| `src/render/code-lifecycle.ts` | Render code-lifecycle JSON as a standalone HTML summary. |
+| `src/insights/code-lifecycle/` | Configure, analyze, and render code-lifecycle results. |
+| `src/insights/pr-activity/` | Configure, analyze, and render PR activity results. |
 | `src/repo-cli.ts` | Unified collection, analysis, and render commands. |
 | `src/config.ts` | Discover, parse, and validate the JSONC report plan. |
 | `src/run-plan.ts` | Select required collectors/analyses and assemble a multi-insight report bundle. |
+| `src/insights/` | Insight definitions, config parsing, source requirements, analysis and HTML rendering. |
+| `src/collection/source-registry.ts` | Shared source acquisition selected by insight requirements. |
 | `src/github-report-command.ts` | Direct GitHub PR activity report subcommand. |
 
 An interface is useful where behavior varies: Git versus GitHub sources, SQLite versus an in-memory dataset, and JSON versus HTML output. Keep internal helpers private until a second real adapter or caller justifies widening an interface.
@@ -123,10 +123,6 @@ Aggregates daily PR creation, open PR count, comments on open PRs, and new comme
 
 Normalize source data into records in `src/domain/history.ts`, expose persistence through `Dataset`, and keep source-specific transport details inside the collector. Add tests at the collector/dataset interfaces.
 
-### Add an analysis
+### Add an insight
 
-Create an analysis function that takes `Dataset` plus explicit options and returns a serializable result. Do not fetch source data or write HTML from the analysis. Add a CLI selection and tests using `MemoryDataset`.
-
-### Add a renderer
-
-Make the renderer accept the saved JSON result shape. Add a separate CLI command so presentation can be repeated without collection or analysis. Escape untrusted values in generated HTML.
+Create `src/insights/<name>/` with config parsing, a definition, analysis, and rendering. The definition lists required sources and delegates acquisition to shared source adapters. Keep analysis functions pure with respect to source I/O and return serializable results; make rendering consume that saved result shape and escape untrusted HTML values. Register the definition in `src/insights/registry.ts`, then add tests for config, analysis, rendering, and run-plan source selection.

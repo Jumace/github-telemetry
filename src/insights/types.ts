@@ -1,0 +1,59 @@
+import type { Dataset } from "../domain/history.js"
+import type { RepositoryIdentity } from "../domain/repository.js"
+
+export type CodeLifecycleInsight = {
+  type: "code-lifecycle"
+  branches?: "default" | "all" | string[]
+  limit?: number
+}
+
+export type PullRequestActivityInsight = {
+  type: "pr-activity"
+  start: string
+  end: string
+  combine?: boolean
+}
+
+export type ReportInsight = CodeLifecycleInsight | PullRequestActivityInsight
+
+export type InsightSourceRequest =
+  | { source: "git-history"; options: Pick<CodeLifecycleInsight, "branches" | "limit"> }
+  | { source: "github-pull-requests" }
+
+export type InsightContext = {
+  dataset: Dataset
+  repository: RepositoryIdentity
+  repositoryLocator: string
+  datasetPath: string
+  refresh: boolean
+}
+
+export type InsightAnalysisServices = {
+  analyzeCode(dataset: Dataset): Promise<unknown>
+  analyzePullRequests(dataset: Dataset, repository: string, start: string, end: string): Promise<unknown>
+  analyzeCombinedPullRequests(dataset: Dataset, repositories: string[], start: string, end: string): Promise<unknown>
+}
+
+export type InsightRunOverrides = { start?: string; end?: string }
+
+export type InsightDefinition<TInsight extends ReportInsight> = {
+  type: TInsight["type"]
+  parseConfig(value: unknown, label: string): TInsight
+  applyOverrides(insight: TInsight, overrides: InsightRunOverrides): TInsight
+  requiredSources(insight: TInsight): InsightSourceRequest[]
+  analyze(context: InsightContext, insight: TInsight, services: InsightAnalysisServices): Promise<unknown>
+  combine?(
+    context: Omit<InsightContext, "repository" | "repositoryLocator">,
+    insight: TInsight,
+    repositories: string[],
+    services: InsightAnalysisServices
+  ): Promise<unknown>
+  shouldCombine?(insight: TInsight): boolean
+  render(result: unknown): string
+}
+
+export function isInsightDefinition<TInsight extends ReportInsight>(
+  definition: InsightDefinition<TInsight>
+): InsightDefinition<ReportInsight> {
+  return definition as unknown as InsightDefinition<ReportInsight>
+}

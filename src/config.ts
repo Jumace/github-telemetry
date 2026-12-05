@@ -3,20 +3,10 @@ import path from "node:path"
 
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser"
 
-import { validateDate } from "./aggregate.js"
+import { parseInsightConfig } from "./insights/registry.js"
+import type { ReportInsight } from "./insights/types.js"
 
-export type CodeLifecycleInsight = {
-  type: "code-lifecycle"
-  branches?: "default" | "all" | string[]
-  limit?: number
-}
-export type PullRequestActivityInsight = {
-  type: "pr-activity"
-  start: string
-  end: string
-  combine?: boolean
-}
-export type ReportInsight = CodeLifecycleInsight | PullRequestActivityInsight
+export type { CodeLifecycleInsight, PullRequestActivityInsight, ReportInsight } from "./insights/types.js"
 
 export type RepoCrumbsConfig = {
   configPath: string
@@ -27,76 +17,11 @@ export type RepoCrumbsConfig = {
   htmlOutput?: string
 }
 
-type JsonObject = Record<string, unknown>
-
-function object(value: unknown, label: string): JsonObject {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`)
-  }
-  return value as JsonObject
-}
-
-function checkKeys(value: JsonObject, allowed: string[], label: string): void {
-  const unknown = Object.keys(value).filter((key) => !allowed.includes(key))
-  if (unknown.length) throw new Error(`Unknown ${label} key${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}.`)
-}
-
-function nonEmptyString(value: unknown, label: string): string {
-  if (typeof value !== "string" || value.trim() === "") throw new Error(`${label} must be a non-empty string.`)
-  return value
-}
-
 function parseInsights(value: unknown): ReportInsight[] {
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error("report.insights must be a non-empty array.")
   }
-  const insights = value.map((item, index): ReportInsight => {
-    const label = `report.insights[${index}]`
-    const insight = object(item, label)
-    const type = insight.type
-    if (type === "code-lifecycle") {
-      checkKeys(insight, ["type", "branches", "limit"], label)
-      let branches: CodeLifecycleInsight["branches"]
-      if (insight.branches !== undefined) {
-        if (insight.branches === "default" || insight.branches === "all") {
-          branches = insight.branches
-        } else if (Array.isArray(insight.branches) && insight.branches.length > 0) {
-          branches = insight.branches.map((branch, branchIndex) =>
-            nonEmptyString(branch, `${label}.branches[${branchIndex}]`)
-          )
-          if (new Set(branches).size !== branches.length) throw new Error(`${label}.branches cannot contain duplicate names.`)
-        } else {
-          throw new Error(`${label}.branches must be "default", "all", or a non-empty list of branch names.`)
-        }
-      }
-      if (insight.limit !== undefined && (!Number.isSafeInteger(insight.limit) || Number(insight.limit) < 1)) {
-        throw new Error(`${label}.limit must be a positive integer.`)
-      }
-      return {
-        type,
-        ...(branches === undefined ? {} : { branches }),
-        ...(insight.limit === undefined ? {} : { limit: insight.limit as number })
-      }
-    }
-    if (type === "pr-activity") {
-      checkKeys(insight, ["type", "start", "end", "combine"], label)
-      const start = nonEmptyString(insight.start, `${label}.start`)
-      const end = nonEmptyString(insight.end, `${label}.end`)
-      validateDate(start)
-      validateDate(end)
-      if (start > end) throw new Error(`${label}.start must not be after ${label}.end.`)
-      if (insight.combine !== undefined && typeof insight.combine !== "boolean") {
-        throw new Error(`${label}.combine must be a boolean.`)
-      }
-      return {
-        type,
-        start,
-        end,
-        ...(insight.combine === undefined ? {} : { combine: insight.combine })
-      }
-    }
-    throw new Error(`${label}.type must be "code-lifecycle" or "pr-activity".`)
-  })
+  const insights = value.map((item, index) => parseInsightConfig(item, `report.insights[${index}]`))
   const types = insights.map((insight) => insight.type)
   if (new Set(types).size !== types.length) {
     throw new Error("report.insights cannot contain duplicate insight types.")
@@ -124,31 +49,52 @@ export async function loadConfig(configArgument?: string, cwd = process.cwd()): 
     throw new Error(`Could not read RepoCrumbs config at ${discovered}: ${detail}`)
   }
 
-  const root = object(parseJsonc(source, discovered), "Config")
-  checkKeys(root, ["repositories", "dataset", "report"], "config")
-  if (!Array.isArray(root.repositories) || root.repositories.length === 0) {
+  const root = parseJsonc(source, discovered)
+  if (!root || typeof root !== "object" || Array.isArray(root)) throw new Error("Config must be an object.")
+  const rootObject = root as Record<string, unknown>
+  const unknownRootKeys = Object.keys(rootObject).filter((key) => !["repositories", "dataset", "report"].includes(key))
+  if (unknownRootKeys.length) throw new Error(`Unknown config key${unknownRootKeys.length === 1 ? "" : "s"}: ${unknownRootKeys.join(", ")}.`)
+  if (!Array.isArray(rootObject.repositories) || rootObject.repositories.length === 0) {
     throw new Error("repositories must be a non-empty array of repository strings.")
   }
-  const repositories = root.repositories.map((repo, index) =>
-    nonEmptyString(repo, `repositories[${index}]`)
-  )
+  const repositories = rootObject.repositories.map((repo, index) => {
+    if (typeof repo !== "string" || repo.trim() === "") throw new Error(`repositories[${index}] must be a non-empty string.`)
+    return repo
+  })
 
-  const report = object(root.report, "report")
-  checkKeys(report, ["insights", "outputs"], "report")
-  const insights = parseInsights(report.insights)
-  const outputs = report.outputs === undefined ? {} : object(report.outputs, "report.outputs")
-  checkKeys(outputs, ["json", "html"], "report.outputs")
+  const report = rootObject.report
+  if (!report || typeof report !== "object" || Array.isArray(report)) throw new Error("report must be an object.")
+  const reportObject = report as Record<string, unknown>
+  const unknownReportKeys = Object.keys(reportObject).filter((key) => !["insights", "outputs"].includes(key))
+  if (unknownReportKeys.length) throw new Error(`Unknown report key${unknownReportKeys.length === 1 ? "" : "s"}: ${unknownReportKeys.join(", ")}.`)
+  const insights = parseInsights(reportObject.insights)
+  const outputs = reportObject.outputs === undefined ? {} : reportObject.outputs
+  if (!outputs || typeof outputs !== "object" || Array.isArray(outputs)) throw new Error("report.outputs must be an object.")
+  const outputObject = outputs as Record<string, unknown>
+  const unknownOutputKeys = Object.keys(outputObject).filter((key) => !["json", "html"].includes(key))
+  if (unknownOutputKeys.length) throw new Error(`Unknown report.outputs key${unknownOutputKeys.length === 1 ? "" : "s"}: ${unknownOutputKeys.join(", ")}.`)
 
   const base = path.dirname(discovered)
   const resolveOptionalPath = (value: unknown, label: string): string | undefined =>
-    value === undefined ? undefined : path.resolve(base, nonEmptyString(value, label))
+    value === undefined
+      ? undefined
+      : typeof value === "string" && value.trim() !== ""
+        ? path.resolve(base, value)
+        : (() => { throw new Error(`${label} must be a non-empty string.`) })()
 
   return {
     configPath: discovered,
     repositories,
-    dataset: path.resolve(base, nonEmptyString(root.dataset ?? ".repocrumbs/dataset.sqlite", "dataset")),
+    dataset: path.resolve(
+      base,
+      typeof rootObject.dataset === "string" && rootObject.dataset.trim() !== ""
+        ? rootObject.dataset
+        : rootObject.dataset === undefined
+          ? ".repocrumbs/dataset.sqlite"
+          : (() => { throw new Error("dataset must be a non-empty string.") })()
+    ),
     insights,
-    jsonOutput: resolveOptionalPath(outputs.json, "report.outputs.json"),
-    htmlOutput: resolveOptionalPath(outputs.html, "report.outputs.html")
+    jsonOutput: resolveOptionalPath(outputObject.json, "report.outputs.json"),
+    htmlOutput: resolveOptionalPath(outputObject.html, "report.outputs.html")
   }
 }

@@ -1,8 +1,5 @@
 import type { ReportBundle } from "../run-plan.js"
-import type { CodeLifecycleReport } from "../analysis/code-lifecycle.js"
-import type { ReportData } from "../model.js"
-import { renderCodeLifecycleReport } from "./code-lifecycle.js"
-import { renderReport } from "../report.js"
+import { renderInsightResult } from "../insights/registry.js"
 
 function escapeAttribute(value: string): string {
   return value
@@ -15,12 +12,7 @@ function escapeAttribute(value: string): string {
 export function renderReportBundle(bundle: ReportBundle): string {
   const sections = Object.entries(bundle.insights).map(([name, insight]) => {
     const renderInsight = (repository: string, result: unknown): string => {
-      const html = name === "code-lifecycle"
-        ? renderCodeLifecycleReport(result as CodeLifecycleReport)
-        : name === "pr-activity"
-          ? renderReport(result as ReportData)
-          : null
-      if (html === null) throw new Error(`HTML rendering is not supported for "${name}".`)
+      const html = renderInsightResult(name as "code-lifecycle" | "pr-activity", result)
       return `<h3>${escapeAttribute(repository)}</h3><iframe title="${escapeAttribute(`${name} for ${repository}`)}" srcdoc="${escapeAttribute(html)}"></iframe>`
     }
     const rendered = insight.repositories.map(({ repository, result, error }) =>
