@@ -65,6 +65,7 @@ Insights can share a report plan. For example, this plan reports PR flow for the
   "report": {
     "insights": [
       { "type": "pr-flow", "start": "2022-01-01", "end": "2026-12-05", "combine": true },
+      { "type": "review-feedback", "start": "2022-01-01", "end": "2026-12-05", "combine": true },
       { "type": "code-hotspots", "branches": "default", "limit": 100 }
     ],
     "outputs": {
@@ -76,6 +77,8 @@ Insights can share a report plan. For example, this plan reports PR flow for the
 ```
 
 `pr-flow` uses pull requests created within the inclusive date range. It reports completed creation-to-closure duration and the age of PRs still open at the period-end cutoff as separate distributions. The cutoff is the end date at 23:59:59.999 UTC, or the current time if the end date is in the future. `combine: true` adds a pooled distribution across repositories.
+
+`review-feedback` uses the same PR creation-date cohort. It reports elapsed time to the first submitted review by a human other than the PR author, and to the first human approval. Pending or dismissed reviews, bots, and self-reviews do not count. Older collected PR records are refreshed to add review data when needed. PRs with no qualifying response by the cutoff are counted separately from PRs with a measured latency.
 
 `code-hotspots` ranks files and directories by change count, then line churn. Its `branches` and `limit` options use the same rules as `code-lifecycle`: omitted branches select remote-advertised `HEAD`, and the limit caps ancestry per selected branch. A hotspot indicates where changes are concentrated; it does not indicate defects, risk, or individual performance.
 

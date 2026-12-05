@@ -60,6 +60,7 @@ The responsibilities are deliberately distinct:
 | `src/insights/code-hotspots/` | Configure, analyze, and render changed-file and directory rankings. |
 | `src/insights/pr-activity/` | Configure, analyze, and render PR activity results. |
 | `src/insights/pr-flow/` | Configure, analyze, and render PR duration and open-age summaries. |
+| `src/insights/review-feedback/` | Configure, analyze, and render first-human-review and first-approval latency. |
 | `src/repo-cli.ts` | Unified collection, analysis, and render commands. |
 | `src/config.ts` | Discover, parse, and validate the JSONC report plan. |
 | `src/run-plan.ts` | Select required collectors/analyses and assemble a multi-insight report bundle. |
@@ -104,6 +105,10 @@ Selects PRs by creation date using an inclusive date range. For each PR, closure
 
 This is a PR lifecycle measure, not DORA change lead time: RepoCrumbs does not connect a commit to its successful production deployment.
 
+### `review-feedback`
+
+Uses submitted GitHub PR reviews for the same inclusive creation-date cohort. It reports creation-to-first-human-review and creation-to-first-human-approval latency, along with cohort PRs without a qualifying response by the cutoff. Reviews from the PR author and bots, plus pending and dismissed reviews, are ignored. Collection stores review timestamp, state, author login, and bot status with each PR. Existing PR snapshots without this review data are refreshed during collection even if their `updatedAt` timestamp is unchanged.
+
 ### `code-hotspots`
 
 Ranks changed paths by file-change event count, then by churn (added plus deleted lines), and reports the top 20 files and directories. Directories aggregate all descendant paths, so directory totals overlap. Results use only Git history collected for the selected branches and commit limit; they show change concentration rather than defects, risk, or individual productivity.
@@ -121,7 +126,7 @@ Ranks changed paths by file-change event count, then by churn (added plus delete
 ## Current Limitations
 
 - A checkout may be shallow or omit refs; collection cannot infer missing history.
-- GitHub collection reflects available API data, not exact historic snapshots; deleted comments cannot be recovered.
+- GitHub collection reflects available API data, not exact historic snapshots; deleted comments or reviews cannot be recovered.
 - Normal GitHub collection reuses PR snapshots when `updatedAt` is unchanged and refreshes changed PRs. Completed PR snapshots are saved as progress; failed collections are marked incomplete and must be resumed before analysis.
 - Remote Git history excludes tags. The default branch must be advertised by remote `HEAD` unless explicit branch names are configured. Omitted history limits fetch full branch ancestry.
 - Line identity across large rewrites or refactors is uncertain, and line revision counts are limited by replacement semantics.

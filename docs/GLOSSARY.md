@@ -36,6 +36,9 @@ PR duration and age summaries for a creation-date cohort. Completed duration run
 ## PR creation-date cohort
 The set of PRs whose creation timestamps fall within the inclusive `start` and `end` dates. PRs closed after the cutoff are counted as open at the cutoff. Completed-duration and open-age distributions are reported separately.
 
+## Review feedback
+Elapsed time from PR creation to the first submitted human review and first human approval. The PR author, bots, pending reviews, and dismissed reviews are excluded. PRs without a qualifying response by the cutoff are counted separately.
+
 ## Percentile
 A value at or below which the stated percentage of observations falls. RepoCrumbs reports the median (50th percentile), p75, and p90 for PR-flow distributions; each includes its measured count. Empty distributions have null percentile values.
 
