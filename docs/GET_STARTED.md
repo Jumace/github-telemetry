@@ -54,9 +54,34 @@ The configured repositories can be public or private repositories your `gh` acco
 
 The standalone HTML bundle has tabs for each selected insight and, within an insight, tabs for the combined result and individual repositories. The tabs support keyboard navigation. In PR activity reports, the daily data table is collapsed until requested so long date ranges do not dominate the page.
 
+### Add PR flow and code hotspots
+
+Insights can share a report plan. For example, this plan reports PR flow for the selected date range and code hotspots from the latest 100 commits on each repository's default branch:
+
+```jsonc
+{
+  "repositories": ["owner/repo-one", "owner/repo-two"],
+  "dataset": ".repocrumbs/dataset.sqlite",
+  "report": {
+    "insights": [
+      { "type": "pr-flow", "start": "2022-01-01", "end": "2026-12-05", "combine": true },
+      { "type": "code-hotspots", "branches": "default", "limit": 100 }
+    ],
+    "outputs": {
+      "json": "reports/engineering-signals.json",
+      "html": "reports/engineering-signals.html"
+    }
+  }
+}
+```
+
+`pr-flow` uses pull requests created within the inclusive date range. It reports completed creation-to-closure duration and the age of PRs still open at the period-end cutoff as separate distributions. The cutoff is the end date at 23:59:59.999 UTC, or the current time if the end date is in the future. `combine: true` adds a pooled distribution across repositories.
+
+`code-hotspots` ranks files and directories by change count, then line churn. Its `branches` and `limit` options use the same rules as `code-lifecycle`: omitted branches select remote-advertised `HEAD`, and the limit caps ancestry per selected branch. A hotspot indicates where changes are concentrated; it does not indicate defects, risk, or individual performance.
+
 Config is discovered only in the current directory; pass `--config path/to/file.jsonc` to select another file. Config paths are relative to the config file. CLI options override the config, for example `--repo owner/other-repo`, `--dataset path/to/data.sqlite`, `--start YYYY-MM-DD`, `--end YYYY-MM-DD`, `--json-output path.json`, and `--html-output path.html`. Repeated `--repo` values replace the configured repository list. `run` continues after a repository-level collection error, includes that error in the JSON bundle, and exits with status 1 if any repository or insight failed; inspect the bundle for partial results. A repository with no matching PR activity is different from a collection error and produces zero activity for the selected date range.
 
-`run` also supports Git-history collection across repositories. For a `code-lifecycle` insight, `branches` may be `"default"`, `"all"`, or a list of branch names; omitted `branches` uses remote-advertised `HEAD`. An optional positive `limit` caps ancestry per selected branch; omitted means full history. When no matching local checkout is available, Git objects are fetched into a rebuildable cache beside the SQLite dataset. Git uses configured credential helpers or the SSH agent; do not put credentials in config. Lower-level `collect`, `analyze`, and `render` commands remain available.
+`run` also supports Git-history collection across repositories. For `code-lifecycle` and `code-hotspots`, `branches` may be `"default"`, `"all"`, or a list of branch names; omitted `branches` uses remote-advertised `HEAD`. An optional positive `limit` caps ancestry per selected branch; omitted means full history. When no matching local checkout is available, Git objects are fetched into a rebuildable cache beside the SQLite dataset. Git uses configured credential helpers or the SSH agent; do not put credentials in config. Lower-level `collect`, `analyze`, and `render` commands remain available.
 
 ### Verified multi-repository example
 
