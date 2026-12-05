@@ -6,7 +6,13 @@ import { parse, printParseErrorCode, type ParseError } from "jsonc-parser"
 import { parseInsightConfig } from "./insights/registry.js"
 import type { ReportInsight } from "./insights/types.js"
 
-export type { CodeLifecycleInsight, PullRequestActivityInsight, ReportInsight } from "./insights/types.js"
+export type {
+  CodeHotspotsInsight,
+  CodeLifecycleInsight,
+  PullRequestActivityInsight,
+  PullRequestFlowInsight,
+  ReportInsight
+} from "./insights/types.js"
 
 export type RepoCrumbsConfig = {
   configPath: string

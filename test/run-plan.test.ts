@@ -13,6 +13,9 @@ describe("runPlan", () => {
     const analyzeCode = vi.fn(async () => ({ population: 4 }))
     const analyzePullRequests = vi.fn(async () => ({ points: [] }))
     const analyzeCombinedPullRequests = vi.fn(async () => ({ points: [] }))
+    const analyzePullRequestFlow = vi.fn(async () => ({ completed: { count: 1 } }))
+    const analyzeCombinedPullRequestFlow = vi.fn(async () => ({ completed: { count: 1 } }))
+    const analyzeCodeHotspots = vi.fn(async () => ({ fileCount: 3 }))
     const config: RepoCrumbsConfig = {
       configPath: "/tmp/.repocrumbs.jsonc",
       repositories: ["owner/repo"],
@@ -29,7 +32,10 @@ describe("runPlan", () => {
       fetchPullRequests,
       analyzeCode,
       analyzePullRequests,
-      analyzeCombinedPullRequests
+      analyzeCombinedPullRequests,
+      analyzePullRequestFlow,
+      analyzeCombinedPullRequestFlow,
+      analyzeCodeHotspots
     })
 
     expect(collectGitHistory).toHaveBeenCalledOnce()
@@ -69,7 +75,10 @@ describe("runPlan", () => {
       fetchPullRequests: vi.fn(),
       analyzeCode,
       analyzePullRequests: vi.fn(),
-      analyzeCombinedPullRequests: vi.fn()
+      analyzeCombinedPullRequests: vi.fn(),
+      analyzePullRequestFlow: vi.fn(),
+      analyzeCombinedPullRequestFlow: vi.fn(),
+      analyzeCodeHotspots: vi.fn()
     })
     expect(collectGitHistory).toHaveBeenCalledTimes(2)
     expect(analyzeCode).toHaveBeenCalledTimes(2)
@@ -96,7 +105,10 @@ describe("runPlan", () => {
       fetchPullRequests,
       analyzeCode: vi.fn(),
       analyzePullRequests: vi.fn(async (_dataset, repository) => ({ repository })),
-      analyzeCombinedPullRequests: vi.fn(async (_dataset, repositories) => ({ repositories }))
+      analyzeCombinedPullRequests: vi.fn(async (_dataset, repositories) => ({ repositories })),
+      analyzePullRequestFlow: vi.fn(),
+      analyzeCombinedPullRequestFlow: vi.fn(),
+      analyzeCodeHotspots: vi.fn()
     })
 
     expect(fetchPullRequests).toHaveBeenCalledTimes(2)
@@ -110,5 +122,33 @@ describe("runPlan", () => {
       excluded: ["github.com/owner/two"],
       result: { repositories: ["owner/one"] }
     })
+  })
+
+  test("collects identical GitHub facts once for multiple PR insights", async () => {
+    const dataset = Object.assign(new MemoryDataset(), { close: vi.fn() })
+    const fetchPullRequests = vi.fn(async () => [])
+    const config: RepoCrumbsConfig = {
+      configPath: "/tmp/.repocrumbs.jsonc",
+      repositories: ["owner/repo"],
+      dataset: "/tmp/dataset.sqlite",
+      insights: [
+        { type: "pr-activity", start: "2026-01-01", end: "2026-01-31" },
+        { type: "pr-flow", start: "2026-01-01", end: "2026-01-31" }
+      ]
+    }
+    const result = await runPlan(config, {}, {
+      openDataset: vi.fn(async () => dataset as Dataset & { close(): void }),
+      collectGitHistory: vi.fn(),
+      fetchPullRequests,
+      analyzeCode: vi.fn(),
+      analyzePullRequests: vi.fn(async () => ({ points: [] })),
+      analyzeCombinedPullRequests: vi.fn(async () => ({ points: [] })),
+      analyzePullRequestFlow: vi.fn(async () => ({ completed: { count: 0 } })),
+      analyzeCombinedPullRequestFlow: vi.fn(async () => ({ completed: { count: 0 } })),
+      analyzeCodeHotspots: vi.fn()
+    })
+    expect(fetchPullRequests).toHaveBeenCalledOnce()
+    expect(result.insights["pr-activity"].repositories[0].result).toEqual({ points: [] })
+    expect(result.insights["pr-flow"].repositories[0].result).toEqual({ completed: { count: 0 } })
   })
 })

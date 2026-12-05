@@ -1,7 +1,7 @@
 import type { Dataset, PullRequestRecord } from "../domain/history.js"
 import type { RepositoryIdentity } from "../domain/repository.js"
 import type { InsightSourceRequest } from "../insights/types.js"
-import type { CodeLifecycleInsight } from "../insights/types.js"
+import type { GitHistoryOptions } from "../insights/types.js"
 import { validateRepository } from "../github.js"
 
 export type SourceCollectionContext = {
@@ -19,7 +19,7 @@ export type SourceCollectionServices = {
     repository: string,
     datasetPath: string,
     dataset: Dataset,
-    options: Pick<CodeLifecycleInsight, "branches" | "limit">,
+    options: GitHistoryOptions,
     checkoutPath: string,
     allowUnconfiguredLocalCheckout: boolean
   ): Promise<unknown>

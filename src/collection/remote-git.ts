@@ -6,7 +6,7 @@ import { promisify } from "node:util"
 
 import type { Dataset } from "../domain/history.js"
 import { repositoryIdentity } from "../domain/repository.js"
-import type { CodeLifecycleInsight } from "../config.js"
+import type { GitHistoryOptions } from "../insights/types.js"
 import { collectGitRepository, type GitCollectionResult } from "./git.js"
 
 const execFileAsync = promisify(execFile)
@@ -53,7 +53,7 @@ async function validateBranch(branch: string): Promise<void> {
   }
 }
 
-async function localRefs(repositoryPath: string, branches: CodeLifecycleInsight["branches"]): Promise<string[]> {
+async function localRefs(repositoryPath: string, branches: GitHistoryOptions["branches"]): Promise<string[]> {
   if (branches === "all") {
     return (await localGit(repositoryPath, ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin"]))
       .split("\n").filter((ref) => ref && ref !== "refs/remotes/origin/HEAD")
@@ -87,7 +87,7 @@ export async function collectRepositoryGitHistory(
   datasetPath: string,
   repository: string,
   dataset: Dataset,
-  options: Pick<CodeLifecycleInsight, "branches" | "limit"> = {},
+  options: GitHistoryOptions = {},
   checkoutPath = process.cwd(),
   allowUnconfiguredLocalCheckout = false
 ): Promise<GitCollectionResult> {
@@ -142,7 +142,7 @@ export async function collectRemoteGitRepository(
   datasetPath: string,
   repository: string,
   dataset: Dataset,
-  options: Pick<CodeLifecycleInsight, "branches" | "limit"> = {}
+  options: GitHistoryOptions = {}
 ): Promise<GitCollectionResult> {
   const identity = repositoryIdentity(repository)
   const remote = remoteLocator(repository)
@@ -154,7 +154,7 @@ export async function collectRemoteGitFromLocator(
   identity: string,
   remote: string,
   dataset: Dataset,
-  options: Pick<CodeLifecycleInsight, "branches" | "limit"> = {}
+  options: GitHistoryOptions = {}
 ): Promise<GitCollectionResult> {
   const branches = options.branches ?? "default"
   const selected = Array.isArray(branches)

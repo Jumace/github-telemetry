@@ -1,10 +1,14 @@
 import { codeLifecycleInsight } from "./code-lifecycle/index.js"
+import { codeHotspotsInsight } from "./code-hotspots/index.js"
 import { pullRequestActivityInsight } from "./pr-activity/index.js"
+import { pullRequestFlowInsight } from "./pr-flow/index.js"
 import type { InsightDefinition, ReportInsight } from "./types.js"
 
 export const insights: Record<ReportInsight["type"], InsightDefinition<ReportInsight>> = {
   "code-lifecycle": codeLifecycleInsight as InsightDefinition<ReportInsight>,
-  "pr-activity": pullRequestActivityInsight as InsightDefinition<ReportInsight>
+  "code-hotspots": codeHotspotsInsight as InsightDefinition<ReportInsight>,
+  "pr-activity": pullRequestActivityInsight as InsightDefinition<ReportInsight>,
+  "pr-flow": pullRequestFlowInsight as InsightDefinition<ReportInsight>
 }
 
 export function parseInsightConfig(value: unknown, label: string): ReportInsight {

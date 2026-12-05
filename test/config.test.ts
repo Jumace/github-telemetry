@@ -18,6 +18,8 @@ describe("loadConfig", () => {
           "insights": [
             { "type": "code-lifecycle", "branches": ["main"], "limit": 4, },
             { "type": "pr-activity", "start": "2026-01-01", "end": "2026-01-31" },
+            { "type": "pr-flow", "start": "2026-01-01", "end": "2026-01-31", "combine": true },
+            { "type": "code-hotspots", "branches": "default", "limit": 20 },
           ],
           "outputs": { "json": "out/report.json", "html": "out/report.html" },
         },
@@ -28,7 +30,9 @@ describe("loadConfig", () => {
         dataset: path.join(directory, "data/group.sqlite"),
         insights: [
           { type: "code-lifecycle", branches: ["main"], limit: 4 },
-          { type: "pr-activity", start: "2026-01-01", end: "2026-01-31" }
+          { type: "pr-activity", start: "2026-01-01", end: "2026-01-31" },
+          { type: "pr-flow", start: "2026-01-01", end: "2026-01-31", combine: true },
+          { type: "code-hotspots", branches: "default", limit: 20 }
         ],
         jsonOutput: path.join(directory, "out/report.json"),
         htmlOutput: path.join(directory, "out/report.html")

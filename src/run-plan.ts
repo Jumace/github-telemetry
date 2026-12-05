@@ -1,10 +1,13 @@
 import { analyzeCodeLifecycle } from "./insights/code-lifecycle/analyze.js"
+import { analyzeCodeHotspots } from "./insights/code-hotspots/analyze.js"
 import { analyzeCombinedPullRequestActivity, analyzePullRequestActivity } from "./insights/pr-activity/analyze.js"
+import { analyzeCombinedPullRequestFlow, analyzePullRequestFlow } from "./insights/pr-flow/analyze.js"
 import { collectSource } from "./collection/source-registry.js"
 import type { SourceCollectionServices } from "./collection/source-registry.js"
 import type { RepoCrumbsConfig } from "./config.js"
 import { insightDefinition, applyInsightOverrides } from "./insights/registry.js"
 import type { InsightAnalysisServices } from "./insights/types.js"
+import type { InsightSourceRequest, ReportInsight } from "./insights/types.js"
 import { SqliteDataset } from "./dataset/sqlite.js"
 import type { Dataset } from "./domain/history.js"
 import { fetchPullRequestsGraphql } from "./github.js"
@@ -41,11 +44,18 @@ const defaultDependencies: RunDependencies = {
   fetchPullRequests: (repository, existing, onProgress) => fetchPullRequestsGraphql(repository, onProgress, existing),
   analyzeCode: analyzeCodeLifecycle,
   analyzePullRequests: analyzePullRequestActivity,
-  analyzeCombinedPullRequests: analyzeCombinedPullRequestActivity
+  analyzeCombinedPullRequests: analyzeCombinedPullRequestActivity,
+  analyzePullRequestFlow,
+  analyzeCombinedPullRequestFlow,
+  analyzeCodeHotspots
 }
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+function sourceKey(source: InsightSourceRequest): string {
+  return JSON.stringify(source)
 }
 
 export async function runPlan(
@@ -61,20 +71,29 @@ export async function runPlan(
   try {
     const reportInsights: Record<string, InsightResult> = {}
     let failed = false
-    for (const insight of insights) {
-      const definition = insightDefinition(insight)
-      const outcomes: InsightResult["repositories"] = []
-      for (const repositoryLocator of repositories) {
-        let identity: ReturnType<typeof repositoryIdentity> | undefined
-        let scopedDataset: Dataset & { close(): void } = dataset
-        let closeScopedDataset = false
-        try {
-          identity = repositoryIdentity(repositoryLocator)
-          if (repositories.length > 1 && insight.type === "code-lifecycle") {
-            scopedDataset = await dependencies.openDataset(datasetPath, repositoryLocator)
-            closeScopedDataset = true
+    const outcomesByInsight = new Map<ReportInsight, InsightResult["repositories"]>(
+      insights.map((insight) => [insight, []])
+    )
+    for (const repositoryLocator of repositories) {
+      let identity: ReturnType<typeof repositoryIdentity> | undefined
+      let scopedDataset: Dataset & { close(): void } = dataset
+      let closeScopedDataset = false
+      const collectionErrors = new Map<string, string>()
+      try {
+        identity = repositoryIdentity(repositoryLocator)
+        if (repositories.length > 1) {
+          scopedDataset = await dependencies.openDataset(datasetPath, repositoryLocator)
+          closeScopedDataset = true
+        }
+
+        const requestedSources = new Map<string, InsightSourceRequest>()
+        for (const insight of insights) {
+          for (const source of insightDefinition(insight).requiredSources(insight)) {
+            requestedSources.set(sourceKey(source), source)
           }
-          for (const source of definition.requiredSources(insight)) {
+        }
+        for (const [key, source] of requestedSources) {
+          try {
             await collectSource(source, {
               repository: identity,
               repositoryLocator,
@@ -84,28 +103,54 @@ export async function runPlan(
               checkoutPath: process.cwd(),
               allowUnconfiguredLocalCheckout: repositories.length === 1
             }, dependencies)
+          } catch (error) {
+            collectionErrors.set(key, errorMessage(error))
           }
-          outcomes.push({
-            repository: identity.identity,
-            result: await definition.analyze({
-              dataset: scopedDataset,
-              repository: identity,
-              repositoryLocator,
-              datasetPath,
-              refresh: options.refresh ?? false
-            }, insight, analysisServices)
-          })
-        } catch (error) {
-          failed = true
+        }
+
+        for (const insight of insights) {
+          const outcomes = outcomesByInsight.get(insight)!
+          const sources = insightDefinition(insight).requiredSources(insight)
+          const sourceError = sources
+            .map((source) => collectionErrors.get(sourceKey(source)))
+            .find((message): message is string => message !== undefined)
+          try {
+            if (sourceError) throw new Error(sourceError)
+            const definition = insightDefinition(insight)
+            outcomes.push({
+              repository: identity.identity,
+              result: await definition.analyze({
+                dataset: scopedDataset,
+                repository: identity,
+                repositoryLocator,
+                datasetPath,
+                refresh: options.refresh ?? false
+              }, insight, analysisServices)
+            })
+          } catch (error) {
+            failed = true
+            outcomes.push({
+              repository: identity.identity,
+              error: errorMessage(error)
+            })
+          }
+        }
+      } catch (error) {
+        failed = true
+        for (const outcomes of outcomesByInsight.values()) {
           outcomes.push({
             repository: identity?.identity ?? repositoryLocator,
             error: errorMessage(error)
           })
-        } finally {
-          if (closeScopedDataset) scopedDataset.close()
         }
+      } finally {
+        if (closeScopedDataset) scopedDataset.close()
       }
+    }
 
+    for (const insight of insights) {
+      const definition = insightDefinition(insight)
+      const outcomes = outcomesByInsight.get(insight)!
       const insightResult: InsightResult = { repositories: outcomes }
       if (definition.combine && definition.shouldCombine?.(insight)) {
         const included = outcomes.filter((outcome) => outcome.result !== undefined).map((outcome) => outcome.repository)

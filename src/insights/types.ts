@@ -7,6 +7,11 @@ export type CodeLifecycleInsight = {
   limit?: number
 }
 
+export type GitHistoryOptions = {
+  branches?: "default" | "all" | string[]
+  limit?: number
+}
+
 export type PullRequestActivityInsight = {
   type: "pr-activity"
   start: string
@@ -14,10 +19,25 @@ export type PullRequestActivityInsight = {
   combine?: boolean
 }
 
-export type ReportInsight = CodeLifecycleInsight | PullRequestActivityInsight
+export type PullRequestFlowInsight = {
+  type: "pr-flow"
+  start: string
+  end: string
+  combine?: boolean
+}
+
+export type CodeHotspotsInsight = {
+  type: "code-hotspots"
+} & GitHistoryOptions
+
+export type ReportInsight =
+  | CodeLifecycleInsight
+  | PullRequestActivityInsight
+  | PullRequestFlowInsight
+  | CodeHotspotsInsight
 
 export type InsightSourceRequest =
-  | { source: "git-history"; options: Pick<CodeLifecycleInsight, "branches" | "limit"> }
+  | { source: "git-history"; options: GitHistoryOptions }
   | { source: "github-pull-requests" }
 
 export type InsightContext = {
@@ -32,6 +52,9 @@ export type InsightAnalysisServices = {
   analyzeCode(dataset: Dataset): Promise<unknown>
   analyzePullRequests(dataset: Dataset, repository: string, start: string, end: string): Promise<unknown>
   analyzeCombinedPullRequests(dataset: Dataset, repositories: string[], start: string, end: string): Promise<unknown>
+  analyzePullRequestFlow(dataset: Dataset, repository: string, start: string, end: string): Promise<unknown>
+  analyzeCombinedPullRequestFlow(dataset: Dataset, repositories: string[], start: string, end: string): Promise<unknown>
+  analyzeCodeHotspots(dataset: Dataset, repository: string): Promise<unknown>
 }
 
 export type InsightRunOverrides = { start?: string; end?: string }

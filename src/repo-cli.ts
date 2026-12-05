@@ -60,9 +60,11 @@ program
     refresh?: boolean
   }) => {
     const config = await loadConfig(options.config)
-    const hasPullRequestInsight = config.insights.some((insight) => insight.type === "pr-activity")
+    const hasPullRequestInsight = config.insights.some((insight) =>
+      insight.type === "pr-activity" || insight.type === "pr-flow"
+    )
     if ((options.start || options.end) && !hasPullRequestInsight) {
-      throw new Error("--start and --end can only override a configured pr-activity insight.")
+      throw new Error("--start and --end can only override a configured PR insight.")
     }
     const repositories = options.repo.length ? options.repo : undefined
     const bundle = await runPlan(config, {
