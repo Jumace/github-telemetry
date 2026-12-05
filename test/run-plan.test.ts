@@ -8,7 +8,7 @@ import { runPlan } from "../src/run-plan.js"
 describe("runPlan", () => {
   test("collects only the requested sources and emits one report bundle", async () => {
     const dataset = Object.assign(new MemoryDataset(), { close: vi.fn() })
-    const collectGit = vi.fn(async () => ({ commits: 1 }))
+    const collectGitHistory = vi.fn(async () => ({ commits: 1 }))
     const fetchPullRequests = vi.fn(async () => [])
     const analyzeCode = vi.fn(async () => ({ population: 4 }))
     const analyzePullRequests = vi.fn(async () => ({ points: [] }))
@@ -25,14 +25,14 @@ describe("runPlan", () => {
 
     const result = await runPlan(config, {}, {
       openDataset: vi.fn(async () => dataset as Dataset & { close(): void }),
-      collectGit,
+      collectGitHistory,
       fetchPullRequests,
       analyzeCode,
       analyzePullRequests,
       analyzeCombinedPullRequests
     })
 
-    expect(collectGit).toHaveBeenCalledOnce()
+    expect(collectGitHistory).toHaveBeenCalledOnce()
     expect(fetchPullRequests).toHaveBeenCalledWith("owner/repo", [], expect.any(Function))
     expect(analyzeCode).toHaveBeenCalledOnce()
     expect(analyzePullRequests).toHaveBeenCalledWith(dataset, "owner/repo", "2026-01-01", "2026-01-31")
@@ -47,21 +47,35 @@ describe("runPlan", () => {
     expect(dataset.close).toHaveBeenCalledOnce()
   })
 
-  test("rejects group code-lifecycle analysis until repository-scoped Git collection is available", async () => {
+  test("collects and analyzes code history in a separately scoped dataset for each repository", async () => {
+    const defaultDataset = Object.assign(new MemoryDataset(), { close: vi.fn() })
+    const repoDatasets = new Map([
+      ["owner/one", Object.assign(new MemoryDataset(), { close: vi.fn() })],
+      ["owner/two", Object.assign(new MemoryDataset(), { close: vi.fn() })]
+    ])
     const config: RepoCrumbsConfig = {
       configPath: "/tmp/.repocrumbs.jsonc",
       repositories: ["owner/one", "owner/two"],
       dataset: "/tmp/dataset.sqlite",
       insights: [{ type: "code-lifecycle" }]
     }
-    await expect(runPlan(config, {}, {
-      openDataset: vi.fn(),
-      collectGit: vi.fn(),
+    const collectGitHistory = vi.fn(async () => ({ commits: 1 }))
+    const analyzeCode = vi.fn(async () => ({ population: 1 }))
+    const result = await runPlan(config, {}, {
+      openDataset: vi.fn(async (_path, repository) => repository
+        ? repoDatasets.get(repository)! as Dataset & { close(): void }
+        : defaultDataset as Dataset & { close(): void }),
+      collectGitHistory,
       fetchPullRequests: vi.fn(),
-      analyzeCode: vi.fn(),
+      analyzeCode,
       analyzePullRequests: vi.fn(),
       analyzeCombinedPullRequests: vi.fn()
-    })).rejects.toThrow("Group code-lifecycle runs are not supported yet")
+    })
+    expect(collectGitHistory).toHaveBeenCalledTimes(2)
+    expect(analyzeCode).toHaveBeenCalledTimes(2)
+    expect(result.insights["code-lifecycle"].repositories.map((item) => item.repository))
+      .toEqual(["github.com/owner/one", "github.com/owner/two"])
+    for (const dataset of repoDatasets.values()) expect(dataset.close).toHaveBeenCalledOnce()
   })
 
   test("continues group PR collection after failures and combines successful repositories", async () => {
@@ -78,7 +92,7 @@ describe("runPlan", () => {
     }
     const result = await runPlan(config, {}, {
       openDataset: vi.fn(async () => dataset as Dataset & { close(): void }),
-      collectGit: vi.fn(),
+      collectGitHistory: vi.fn(),
       fetchPullRequests,
       analyzeCode: vi.fn(),
       analyzePullRequests: vi.fn(async (_dataset, repository) => ({ repository })),

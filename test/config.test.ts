@@ -16,7 +16,7 @@ describe("loadConfig", () => {
         "dataset": "data/group.sqlite",
         "report": {
           "insights": [
-            { "type": "code-lifecycle", },
+            { "type": "code-lifecycle", "branches": ["main"], "limit": 4, },
             { "type": "pr-activity", "start": "2026-01-01", "end": "2026-01-31" },
           ],
           "outputs": { "json": "out/report.json", "html": "out/report.html" },
@@ -27,7 +27,7 @@ describe("loadConfig", () => {
         repositories: ["owner/repo"],
         dataset: path.join(directory, "data/group.sqlite"),
         insights: [
-          { type: "code-lifecycle" },
+          { type: "code-lifecycle", branches: ["main"], limit: 4 },
           { type: "pr-activity", start: "2026-01-01", end: "2026-01-31" }
         ],
         jsonOutput: path.join(directory, "out/report.json"),

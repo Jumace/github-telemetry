@@ -5,7 +5,11 @@ import { parse, printParseErrorCode, type ParseError } from "jsonc-parser"
 
 import { validateDate } from "./aggregate.js"
 
-export type CodeLifecycleInsight = { type: "code-lifecycle" }
+export type CodeLifecycleInsight = {
+  type: "code-lifecycle"
+  branches?: "default" | "all" | string[]
+  limit?: number
+}
 export type PullRequestActivityInsight = {
   type: "pr-activity"
   start: string
@@ -51,8 +55,28 @@ function parseInsights(value: unknown): ReportInsight[] {
     const insight = object(item, label)
     const type = insight.type
     if (type === "code-lifecycle") {
-      checkKeys(insight, ["type"], label)
-      return { type }
+      checkKeys(insight, ["type", "branches", "limit"], label)
+      let branches: CodeLifecycleInsight["branches"]
+      if (insight.branches !== undefined) {
+        if (insight.branches === "default" || insight.branches === "all") {
+          branches = insight.branches
+        } else if (Array.isArray(insight.branches) && insight.branches.length > 0) {
+          branches = insight.branches.map((branch, branchIndex) =>
+            nonEmptyString(branch, `${label}.branches[${branchIndex}]`)
+          )
+          if (new Set(branches).size !== branches.length) throw new Error(`${label}.branches cannot contain duplicate names.`)
+        } else {
+          throw new Error(`${label}.branches must be "default", "all", or a non-empty list of branch names.`)
+        }
+      }
+      if (insight.limit !== undefined && (!Number.isSafeInteger(insight.limit) || Number(insight.limit) < 1)) {
+        throw new Error(`${label}.limit must be a positive integer.`)
+      }
+      return {
+        type,
+        ...(branches === undefined ? {} : { branches }),
+        ...(insight.limit === undefined ? {} : { limit: insight.limit as number })
+      }
     }
     if (type === "pr-activity") {
       checkKeys(insight, ["type", "start", "end", "combine"], label)

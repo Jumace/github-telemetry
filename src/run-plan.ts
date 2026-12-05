@@ -1,6 +1,6 @@
 import { analyzeCodeLifecycle } from "./analysis/code-lifecycle.js"
 import { analyzeCombinedPullRequestActivity, analyzePullRequestActivity } from "./analysis/pr-activity.js"
-import { collectGitRepository } from "./collection/git.js"
+import { collectRepositoryGitHistory } from "./collection/remote-git.js"
 import type { RepoCrumbsConfig, ReportInsight } from "./config.js"
 import { SqliteDataset } from "./dataset/sqlite.js"
 import type { Dataset } from "./domain/history.js"
@@ -30,7 +30,14 @@ export type RunOptions = {
 
 export type RunDependencies = {
   openDataset(path: string, repository?: string): Promise<Dataset & { close(): void }>
-  collectGit(repositoryPath: string, dataset: Dataset): Promise<unknown>
+  collectGitHistory(
+    repository: string,
+    datasetPath: string,
+    dataset: Dataset,
+    options: Extract<ReportInsight, { type: "code-lifecycle" }>,
+    checkoutPath: string,
+    allowUnconfiguredLocalCheckout: boolean
+  ): Promise<unknown>
   fetchPullRequests(
     repository: string,
     existing?: PullRequestRecord[],
@@ -43,7 +50,8 @@ export type RunDependencies = {
 
 const defaultDependencies: RunDependencies = {
   openDataset: (file, repository) => SqliteDataset.open(file, repository),
-  collectGit: collectGitRepository,
+  collectGitHistory: (repository, datasetPath, dataset, options, checkoutPath, allowUnconfiguredLocalCheckout) =>
+    collectRepositoryGitHistory(datasetPath, repository, dataset, options, checkoutPath, allowUnconfiguredLocalCheckout),
   fetchPullRequests: (repository, existing, onProgress) => fetchPullRequestsGraphql(repository, onProgress, existing),
   analyzeCode: analyzeCodeLifecycle,
   analyzePullRequests: analyzePullRequestActivity,
@@ -67,27 +75,40 @@ export async function runPlan(
 ): Promise<ReportBundle> {
   const repositories = options.repositories ?? config.repositories
   const insights = config.insights.map((insight) => resolveInsightDates(insight, options))
-  const needsGit = insights.some((insight) => insight.type === "code-lifecycle")
-  if (needsGit && repositories.length !== 1) {
-    throw new Error("Group code-lifecycle runs are not supported yet; select one repository.")
-  }
   const dataset = await dependencies.openDataset(
     options.dataset ?? config.dataset,
     repositories.length === 1 ? repositories[0] : undefined
   )
   try {
-    if (needsGit) await dependencies.collectGit(process.cwd(), dataset)
     const reportInsights: Record<string, InsightResult> = {}
     let failed = false
     for (const insight of insights) {
       const outcomes: InsightResult["repositories"] = []
       if (insight.type === "code-lifecycle") {
-        const identity = repositoryIdentity(repositories[0])
-        try {
-          outcomes.push({ repository: identity.identity, result: await dependencies.analyzeCode(dataset) })
-        } catch (error) {
-          failed = true
-          outcomes.push({ repository: identity.identity, error: error instanceof Error ? error.message : String(error) })
+        for (const repository of repositories) {
+          const identity = repositoryIdentity(repository)
+          let scopedDataset: Dataset & { close(): void } = dataset
+          let closeScopedDataset = false
+          try {
+            if (repositories.length > 1) {
+              scopedDataset = await dependencies.openDataset(options.dataset ?? config.dataset, repository)
+              closeScopedDataset = true
+            }
+            await dependencies.collectGitHistory(
+              repository,
+              options.dataset ?? config.dataset,
+              scopedDataset,
+              insight,
+              process.cwd(),
+              repositories.length === 1
+            )
+            outcomes.push({ repository: identity.identity, result: await dependencies.analyzeCode(scopedDataset) })
+          } catch (error) {
+            failed = true
+            outcomes.push({ repository: identity.identity, error: error instanceof Error ? error.message : String(error) })
+          } finally {
+            if (closeScopedDataset) scopedDataset.close()
+          }
         }
       } else {
         for (const repository of repositories) {

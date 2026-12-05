@@ -103,14 +103,22 @@ export type GitCollectionResult = {
   changes: number
 }
 
-export async function collectGitRepository(repositoryPath: string, dataset: Dataset): Promise<GitCollectionResult> {
-  const commitOutput = await git(repositoryPath, [
-    "log",
-    "--reverse",
-    "--format=%H%x00%P%x00%an%x00%ae%x00%aI%x00%cI%x00%s%x00%b%x1e",
-    "--all"
-  ])
-  const commits = parseCommitLog(commitOutput)
+export async function collectGitRepository(
+  repositoryPath: string,
+  dataset: Dataset,
+  options: { refs?: string[]; limit?: number } = {}
+): Promise<GitCollectionResult> {
+  const format = "%H%x00%P%x00%an%x00%ae%x00%aI%x00%cI%x00%s%x00%b%x1e"
+  const refs = options.refs
+  const commitOutputs = refs
+    ? await Promise.all(refs.map(async (ref) => git(repositoryPath, [
+        "log", "--reverse", ...(options.limit ? [`--max-count=${options.limit}`] : []), `--format=${format}`, ref
+      ])))
+    : [await git(repositoryPath, [
+        "log", "--reverse", ...(options.limit ? [`--max-count=${options.limit}`] : []), `--format=${format}`, "--all"
+      ])]
+  const commits = [...new Map(commitOutputs.flatMap(parseCommitLog).map((commit) => [commit.sha, commit])).values()]
+  if (refs) commits.sort((a, b) => a.committedAt.localeCompare(b.committedAt))
   const existing = new Set((await dataset.commits()).map((commit) => commit.sha))
   let commitCount = 0
   let changeCount = 0

@@ -16,9 +16,9 @@ RepoCrumbs separates source collection from analysis and presentation. The local
 ## Overall Structure
 
 ```text
-Git checkout ──┐
-               ├─ collectors ─> SQLite dataset ─> analyses ─> JSON ─> renderers
-GitHub API ────┘                 reusable facts              optional HTML
+Local Git ──────┐
+Remote Git ─────┼─ collectors ─> SQLite dataset ─> analyses ─> JSON ─> renderers
+GitHub API ─────┘                reusable facts               optional HTML
 ```
 
 The responsibilities are deliberately distinct:
@@ -48,6 +48,7 @@ The responsibilities are deliberately distinct:
 | Module | Responsibility |
 | --- | --- |
 | `src/collection/git.ts` | Read Git commit metadata, diffs, and file snapshots. |
+| `src/collection/remote-git.ts` | Fetch selected remote refs into dataset-scoped bare mirrors. |
 | `src/github.ts` | GitHub CLI/API retrieval and response normalization. |
 | `src/dataset/sqlite.ts` | SQLite persistence behind the `Dataset` interface. |
 | `src/dataset/memory.ts` | In-memory `Dataset` adapter for tests. |
@@ -95,7 +96,7 @@ Lines are replaced as identities when a diff removes and adds a line, so their r
 
 Aggregates daily PR creation, open PR count, comments on open PRs, and new comments, including bot breakdowns. The result follows the `ReportData` JSON shape used by the HTML renderer.
 
-`run` reads `.repocrumbs.jsonc`, collects only the sources required by its requested insights, and emits one JSON report bundle with optional HTML. Group PR-activity runs continue after per-repository failures; they report errors and combine only successful repositories when `combine` is requested. Group code-lifecycle analysis remains unsupported.
+`run` reads `.repocrumbs.jsonc`, collects only the sources required by its requested insights, and emits one JSON report bundle with optional HTML. Group runs continue after per-repository failures and report errors; combined metrics include only successful repositories when requested. Code history is read from a matching local checkout when available, otherwise Git fetches selected branches into a dataset-scoped bare mirror.
 
 ## Technical Decisions
 
@@ -110,7 +111,7 @@ Aggregates daily PR creation, open PR count, comments on open PRs, and new comme
 - A checkout may be shallow or omit refs; collection cannot infer missing history.
 - GitHub collection reflects available API data, not exact historic snapshots; deleted comments cannot be recovered.
 - Normal GitHub collection reuses PR snapshots when `updatedAt` is unchanged and refreshes changed PRs. Completed PR snapshots are saved as progress; failed collections are marked incomplete and must be resumed before analysis.
-- Group `run` currently supports GitHub PR activity only; local Git collection and code-lifecycle analysis require one repository.
+- Remote Git history excludes tags. The default branch must be advertised by remote `HEAD` unless explicit branch names are configured. Omitted history limits fetch full branch ancestry.
 - Line identity across large rewrites or refactors is uncertain, and line revision counts are limited by replacement semantics.
 - Function identity is based on path, declaration kind, and name.
 - “Changed” is not equivalent to “fixed.” The tool reports timing and frequency only; it does not infer intent.

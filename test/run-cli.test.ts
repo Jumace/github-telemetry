@@ -17,7 +17,7 @@ describe("repocrumbs run CLI", () => {
     await mkdir(repository)
     try {
       const git = (args: string[]) => execFileSync("git", args, { cwd: repository, stdio: "ignore" })
-      git(["init", "-q"])
+      git(["init", "-q", "-b", "main"])
       git(["config", "user.name", "Test User"])
       git(["config", "user.email", "test@example.com"])
       await writeFile(path.join(repository, "example.ts"), "export const value = 1\n")
@@ -27,7 +27,7 @@ describe("repocrumbs run CLI", () => {
         "repositories": ["owner/repo"],
         "dataset": "data/dataset.sqlite",
         "report": {
-          "insights": [{ "type": "code-lifecycle" }],
+          "insights": [{ "type": "code-lifecycle", "branches": ["main"] }],
           "outputs": { "json": "reports/result.json", "html": "reports/result.html" }
         }
       }`)
