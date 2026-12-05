@@ -10,6 +10,7 @@ Today it can:
 
 - summarize when lines and TypeScript/JavaScript functions are first changed, how often functions are revised, and how long tracked identities survive;
 - summarize daily pull-request and discussion activity;
+- run GitHub pull-request reports across multiple repositories, with optional combined activity;
 - save analysis results as JSON for people, scripts, and AI agents to inspect and build on;
 - render code-lifecycle or PR-activity JSON as standalone HTML reports.
 
@@ -62,7 +63,7 @@ pnpm run repocrumbs render code-lifecycle \
   --output reports/code-lifecycle.html
 ```
 
-See [Get Started](docs/GET_STARTED.md) for GitHub collection and PR activity commands.
+See [Get Started](docs/GET_STARTED.md) for a checkout-free multi-repository GitHub PR report example and the full plan-driven workflow.
 
 ## Generate a PR activity report directly
 

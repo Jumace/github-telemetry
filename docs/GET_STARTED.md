@@ -17,16 +17,24 @@ pnpm install --frozen-lockfile
 
 ## Run a saved report plan
 
-Create `.repocrumbs.jsonc` in the repository. The plan uses user-facing insights; RepoCrumbs collects the required source data and writes one JSON bundle. HTML is optional:
+Authenticate with GitHub CLI once:
+
+```sh
+gh auth login
+```
+
+Create `.repocrumbs.jsonc` in the directory where you want to run RepoCrumbs. The plan uses user-facing insights; RepoCrumbs collects the required source data and writes one JSON bundle. HTML is optional. For a multi-repository GitHub report:
 
 ```jsonc
 {
-  "repositories": ["owner/repo"],
+  "repositories": [
+    "owner/repo-one",
+    "owner/repo-two"
+  ],
   "dataset": ".repocrumbs/dataset.sqlite",
   "report": {
     "insights": [
-      { "type": "code-lifecycle" },
-      { "type": "pr-activity", "start": "2026-01-01", "end": "2026-08-21" }
+      { "type": "pr-activity", "start": "2020-01-01", "end": "2026-12-05", "combine": true }
     ],
     "outputs": {
       "json": "reports/summary.json",
@@ -42,7 +50,31 @@ Run it from the repository checkout:
 pnpm run repocrumbs run
 ```
 
-Config is discovered only in the current directory; pass `--config path/to/file.jsonc` to select another file. Config paths are relative to the config file. CLI options override the config, for example `--repo owner/other-repo`, `--dataset path/to/data.sqlite`, `--start YYYY-MM-DD`, `--end YYYY-MM-DD`, `--json-output path.json`, and `--html-output path.html`. Repeated `--repo` values replace the configured repository list. `run` supports checkout-free GitHub PR collection and Git-history collection across repositories and reports per-repository failures. For a `code-lifecycle` insight, `branches` may be `"default"`, `"all"`, or a list of branch names; omitted `branches` uses remote-advertised `HEAD`. An optional positive `limit` caps ancestry per selected branch; omitted means full history. When no matching local checkout is available, Git objects are fetched into a rebuildable cache beside the SQLite dataset. Git uses configured credential helpers or the SSH agent; do not put credentials in config. Lower-level `collect`, `analyze`, and `render` commands remain available.
+The configured repositories can be public or private repositories your `gh` account can access. GitHub PR reports are checkout-free: list each repository as `OWNER/REPO`; you do not need to clone them. `combine: true` adds pooled activity across repositories that collected successfully, while preserving each repository's individual result.
+
+Config is discovered only in the current directory; pass `--config path/to/file.jsonc` to select another file. Config paths are relative to the config file. CLI options override the config, for example `--repo owner/other-repo`, `--dataset path/to/data.sqlite`, `--start YYYY-MM-DD`, `--end YYYY-MM-DD`, `--json-output path.json`, and `--html-output path.html`. Repeated `--repo` values replace the configured repository list. `run` continues after a repository-level collection error, includes that error in the JSON bundle, and exits with status 1 if any repository or insight failed; inspect the bundle for partial results. A repository with no matching PR activity is different from a collection error and produces zero activity for the selected date range.
+
+`run` also supports Git-history collection across repositories. For a `code-lifecycle` insight, `branches` may be `"default"`, `"all"`, or a list of branch names; omitted `branches` uses remote-advertised `HEAD`. An optional positive `limit` caps ancestry per selected branch; omitted means full history. When no matching local checkout is available, Git objects are fetched into a rebuildable cache beside the SQLite dataset. Git uses configured credential helpers or the SSH agent; do not put credentials in config. Lower-level `collect`, `analyze`, and `render` commands remain available.
+
+### Verified multi-repository example
+
+The following public repositories were tested together with `pr-activity`: `Jumace/workshop` and `Jumace/CheatSheetGenerator`. The latter has been inactive for several years; it still produced a successful zero-activity result for the selected range, while the active repository's result and combined report were generated normally. Substitute repositories your GitHub account can access:
+
+```jsonc
+{
+  "repositories": ["Jumace/workshop", "Jumace/CheatSheetGenerator"],
+  "dataset": ".repocrumbs/dataset.sqlite",
+  "report": {
+    "insights": [
+      { "type": "pr-activity", "start": "2020-01-01", "end": "2026-12-05", "combine": true }
+    ],
+    "outputs": {
+      "json": "reports/group-summary.json",
+      "html": "reports/group-summary.html"
+    }
+  }
+}
+```
 
 ## Collect local Git history
 
