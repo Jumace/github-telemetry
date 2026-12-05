@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { execFileSync } from "node:child_process"
 import path from "node:path"
 
 import { Command } from "commander"
@@ -15,11 +16,81 @@ import type { ReportData } from "./model.js"
 import { validateDate } from "./aggregate.js"
 import { collectGitRepository } from "./collection/git.js"
 import { SqliteDataset } from "./dataset/sqlite.js"
+import { loadConfig } from "./config.js"
+import { runPlan } from "./run-plan.js"
+import { renderReportBundle } from "./render/report-bundle.js"
+import { repositoryIdentity } from "./domain/repository.js"
 
 const program = new Command()
 program.name("repocrumbs").description("Collect repository history and run local analyses")
 
 registerGithubPrActivityReportCommand(program)
+
+function collectValues(value: string, previous: string[]): string[] {
+  return [...previous, value]
+}
+
+function localGitOrigin(repositoryPath: string): string | undefined {
+  try {
+    return execFileSync("git", ["-C", repositoryPath, "remote", "get-url", "origin"], { encoding: "utf8" }).trim()
+  } catch {
+    return undefined
+  }
+}
+
+program
+  .command("run")
+  .description("Execute the discovered RepoCrumbs report plan")
+  .option("-c, --config <path>", "Config file (defaults to .repocrumbs.jsonc in the current directory)")
+  .option("--repo <owner/name>", "Override configured repository (repeatable)", collectValues, [])
+  .option("--dataset <path>", "Override configured SQLite dataset path")
+  .option("--start <date>", "Override the PR activity start date")
+  .option("--end <date>", "Override the PR activity end date")
+  .option("--json-output <path>", "Write the JSON bundle to a file instead of stdout")
+  .option("--html-output <path>", "Write one standalone HTML report")
+  .option("--refresh", "Refresh collected GitHub data")
+  .action(async (options: {
+    config?: string
+    repo: string[]
+    dataset?: string
+    start?: string
+    end?: string
+    jsonOutput?: string
+    htmlOutput?: string
+    refresh?: boolean
+  }) => {
+    const config = await loadConfig(options.config)
+    const hasPullRequestInsight = config.insights.some((insight) => insight.type === "pr-activity")
+    if ((options.start || options.end) && !hasPullRequestInsight) {
+      throw new Error("--start and --end can only override a configured pr-activity insight.")
+    }
+    const repositories = options.repo.length ? options.repo : undefined
+    const bundle = await runPlan(config, {
+      repositories,
+      dataset: options.dataset ? path.resolve(options.dataset) : undefined,
+      start: options.start,
+      end: options.end,
+      refresh: options.refresh
+    })
+    const jsonOutput = options.jsonOutput
+      ? path.resolve(options.jsonOutput)
+      : config.jsonOutput
+    const htmlOutput = options.htmlOutput
+      ? path.resolve(options.htmlOutput)
+      : config.htmlOutput
+    const json = `${JSON.stringify(bundle, null, 2)}\n`
+    if (jsonOutput) {
+      await mkdir(path.dirname(jsonOutput), { recursive: true })
+      await writeFile(jsonOutput, json, "utf8")
+    } else {
+      process.stdout.write(json)
+    }
+    if (htmlOutput) {
+      await mkdir(path.dirname(htmlOutput), { recursive: true })
+      await writeFile(htmlOutput, renderReportBundle(bundle), "utf8")
+    }
+    if (bundle.failed) process.exitCode = 1
+  })
 
 function isCodeLifecycleReport(value: unknown): value is CodeLifecycleReport {
   if (!value || typeof value !== "object") return false
@@ -42,8 +113,11 @@ collect
   .description("Collect local Git history")
   .requiredOption("--repo <path>", "Path to a local Git repository")
   .requiredOption("--dataset <path>", "SQLite dataset path")
-  .action(async ({ repo, dataset }: { repo: string; dataset: string }) => {
-    const database = await SqliteDataset.open(dataset)
+  .option("--identity <repository>", "Repository identity (OWNER/REPO or remote URL); defaults to the checkout's origin")
+  .action(async ({ repo, dataset, identity }: { repo: string; dataset: string; identity?: string }) => {
+    const repository = identity ?? localGitOrigin(repo)
+    if (!repository) throw new Error(`Could not infer repository identity from ${repo}. Pass --identity OWNER/REPO or a repository URL.`)
+    const database = await SqliteDataset.open(dataset, repositoryIdentity(repository))
     try {
       const result = await collectGitRepository(repo, database)
       console.log(JSON.stringify(result, null, 2))
@@ -60,10 +134,15 @@ collect
   .option("--refresh", "Replace previously collected GitHub data")
   .action(async ({ repo, dataset, refresh }: { repo: string; dataset: string; refresh?: boolean }) => {
     const repository = validateRepository(repo)
-    const database = await SqliteDataset.open(dataset)
+    const database = await SqliteDataset.open(dataset, repository)
     try {
       const existing = refresh ? [] : await database.pullRequests(repository)
-      const pullRequests = await fetchPullRequestsGraphql(repository, undefined, existing)
+      await database.savePullRequestProgress(repository, existing)
+      const pullRequests = await fetchPullRequestsGraphql(
+        repository,
+        (progress) => database.savePullRequestProgress(repository, progress),
+        existing
+      )
       await database.addPullRequests(repository, pullRequests)
       console.log(JSON.stringify({ repository, pullRequests: pullRequests.length }, null, 2))
     } finally {
@@ -76,16 +155,38 @@ program
   .description("Run a local analysis against a collected dataset")
   .argument("<analysis>", "Analysis name: code-lifecycle or pr-activity")
   .requiredOption("--dataset <path>", "SQLite dataset path")
-  .option("--repo <owner/name>", "Repository for pr-activity")
+  .option("--repo <owner/name>", "Repository to scope the analysis")
   .option("--start <date>", "Inclusive start date for pr-activity (YYYY-MM-DD)")
   .option("--end <date>", "Inclusive end date for pr-activity (YYYY-MM-DD)")
   .option("-o, --output <path>", "Write JSON to a file instead of stdout")
   .action(async (analysis: string, options: { dataset: string; repo?: string; start?: string; end?: string; output?: string }) => {
     const { dataset, output } = options
-    const database = await SqliteDataset.open(dataset)
+    if (analysis === "pr-activity" && (!options.repo || !options.start || !options.end)) {
+      throw new Error("pr-activity requires --repo, --start, and --end.")
+    }
+    let database: SqliteDataset
+    try {
+      database = await SqliteDataset.open(dataset, options.repo)
+    } catch (error) {
+      const inferred = analysis === "code-lifecycle" ? localGitOrigin(process.cwd()) : undefined
+      if (!inferred) throw error
+      database = await SqliteDataset.open(dataset, inferred)
+    }
     try {
       let result: unknown
-      if (analysis === "code-lifecycle") result = await analyzeCodeLifecycle(database)
+      if (analysis === "code-lifecycle") {
+        if (!options.repo) {
+          const repositories = database.repositoryIdentities()
+          if (repositories.length > 1) {
+            throw new Error("code-lifecycle requires --repo when the dataset contains multiple repositories.")
+          }
+          if (repositories.length === 1) {
+            database.close()
+            database = await SqliteDataset.open(dataset, repositories[0])
+          }
+        }
+        result = await analyzeCodeLifecycle(database)
+      }
       else if (analysis === "pr-activity") {
         if (!options.repo || !options.start || !options.end) throw new Error("pr-activity requires --repo, --start, and --end.")
         validateDate(options.start)

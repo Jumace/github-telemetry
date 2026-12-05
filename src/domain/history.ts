@@ -64,6 +64,7 @@ export type DiscussionComment = {
 export type PullRequestRecord = {
   number: number
   createdAt: string
+  updatedAt?: string
   closedAt: string | null
   mergedAt: string | null
   authorIsBot: boolean
@@ -73,8 +74,11 @@ export type PullRequestRecord = {
 export type Dataset = {
   addCommit(commit: CommitRecord): Promise<void>
   addChanges(changes: FileChange[]): Promise<void>
+  addCommitAndChanges?(commit: CommitRecord, changes: FileChange[]): Promise<void>
   commits(): Promise<CommitRecord[]>
   changes(): Promise<FileChange[]>
   addPullRequests(repository: string, pullRequests: PullRequestRecord[]): Promise<void>
   pullRequests(repository: string): Promise<PullRequestRecord[]>
+  pullRequestsComplete?(repository: string): Promise<boolean | undefined>
+  savePullRequestProgress?(repository: string, pullRequests: PullRequestRecord[]): Promise<void>
 }

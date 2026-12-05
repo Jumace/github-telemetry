@@ -15,6 +15,35 @@ Install pnpm using the [official instructions](https://pnpm.io/installation), se
 pnpm install --frozen-lockfile
 ```
 
+## Run a saved report plan
+
+Create `.repocrumbs.jsonc` in the repository. The plan uses user-facing insights; RepoCrumbs collects the required source data and writes one JSON bundle. HTML is optional:
+
+```jsonc
+{
+  "repositories": ["owner/repo"],
+  "dataset": ".repocrumbs/dataset.sqlite",
+  "report": {
+    "insights": [
+      { "type": "code-lifecycle" },
+      { "type": "pr-activity", "start": "2026-01-01", "end": "2026-08-21" }
+    ],
+    "outputs": {
+      "json": "reports/summary.json",
+      "html": "reports/summary.html"
+    }
+  }
+}
+```
+
+Run it from the repository checkout:
+
+```sh
+pnpm run repocrumbs run
+```
+
+Config is discovered only in the current directory; pass `--config path/to/file.jsonc` to select another file. Config paths are relative to the config file. CLI options override the config, for example `--repo owner/other-repo`, `--dataset path/to/data.sqlite`, `--start YYYY-MM-DD`, `--end YYYY-MM-DD`, `--json-output path.json`, and `--html-output path.html`. Repeated `--repo` values replace the configured repository list. `run` supports checkout-free GitHub PR-activity collection across repositories and reports per-repository failures; `code-lifecycle` still requires a single local checkout. Lower-level `collect`, `analyze`, and `render` commands remain available.
+
 ## Collect local Git history
 
 ```sh

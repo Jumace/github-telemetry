@@ -3,7 +3,8 @@ import type { DatePoint, PullRequest } from "./model.js"
 const DAY_MS = 86_400_000
 
 export function validateDate(value: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
+  const timestamp = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00Z`) : Number.NaN
+  if (Number.isNaN(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) {
     throw new Error(`Invalid date "${value}". Use YYYY-MM-DD.`)
   }
   return value

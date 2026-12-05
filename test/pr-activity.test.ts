@@ -37,4 +37,25 @@ describe("analyzePullRequestActivity", () => {
     await expect(analyzePullRequestActivity(new MemoryDataset(), "owner/repo", "2026-02-01", "2026-02-02"))
       .rejects.toThrow('Run "collect github" first')
   })
+
+  test("reports zero activity for a completed collection with no pull requests", async () => {
+    const dataset = new MemoryDataset()
+    await dataset.addPullRequests("owner/repo", [])
+    await expect(analyzePullRequestActivity(dataset, "owner/repo", "2026-02-01", "2026-02-01"))
+      .resolves.toMatchObject({ points: [{ date: "2026-02-01", created: 0, open: 0 }] })
+  })
+
+  test("refuses to analyze persisted but incomplete collection progress", async () => {
+    const dataset = new MemoryDataset()
+    await dataset.savePullRequestProgress("owner/repo", [{
+      number: 12,
+      createdAt: "2026-02-01T10:00:00Z",
+      closedAt: null,
+      mergedAt: null,
+      authorIsBot: false,
+      comments: []
+    }])
+    await expect(analyzePullRequestActivity(dataset, "owner/repo", "2026-02-01", "2026-02-02"))
+      .rejects.toThrow("collection for owner/repo is incomplete")
+  })
 })

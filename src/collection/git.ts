@@ -116,8 +116,6 @@ export async function collectGitRepository(repositoryPath: string, dataset: Data
   let changeCount = 0
   for (const commit of commits) {
     if (existing.has(commit.sha)) continue
-    commitCount += 1
-    await dataset.addCommit(commit)
     const diff = await git(repositoryPath, ["diff-tree", "--root", "--no-commit-id", "--unified=0", "--find-renames", "--find-copies", "--format=", commit.sha])
     const changes = parseChanges(commit.sha, diff)
     const parent = commit.parents[0] ?? null
@@ -125,7 +123,12 @@ export async function collectGitRepository(repositoryPath: string, dataset: Data
       change.oldContent = parent && change.previousPath ? await fileContent(repositoryPath, parent, change.previousPath) : null
       change.newContent = await fileContent(repositoryPath, commit.sha, change.path)
     }
-    await dataset.addChanges(changes)
+    if (dataset.addCommitAndChanges) await dataset.addCommitAndChanges(commit, changes)
+    else {
+      await dataset.addCommit(commit)
+      await dataset.addChanges(changes)
+    }
+    commitCount += 1
     changeCount += changes.length
   }
   return { commits: commitCount, changes: changeCount }

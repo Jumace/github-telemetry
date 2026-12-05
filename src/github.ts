@@ -26,6 +26,7 @@ type GraphqlComment = { createdAt: string; author: GraphqlUser }
 type GraphqlPullRequest = {
   number: number
   createdAt: string
+  updatedAt: string
   closedAt: string | null
   mergedAt: string | null
   author: GraphqlUser
@@ -83,6 +84,7 @@ const pullRequestQuery = `query($owner: String!, $name: String!, $after: String)
       nodes {
         number
         createdAt
+        updatedAt
         closedAt
         mergedAt
         author { __typename login }
@@ -160,7 +162,7 @@ export async function fetchPullRequestsGraphql(
 ): Promise<PullRequest[]> {
   const [owner, name] = repository.split("/")
   const pullRequests: PullRequest[] = [...existing]
-  const existingNumbers = new Set(existing.map((pr) => pr.number))
+  const existingByNumber = new Map(existing.map((pr) => [pr.number, pr]))
   let after: string | undefined
   do {
     const variables: Record<string, string> = { owner, name }
@@ -168,16 +170,22 @@ export async function fetchPullRequestsGraphql(
     const result = await graphql<GraphqlResponse>(pullRequestQuery, variables)
     const page = result.data.repository.pullRequests
     for (const pr of page.nodes) {
-      if (existingNumbers.has(pr.number)) continue
+      const prior = existingByNumber.get(pr.number)
+      if (prior?.updatedAt === pr.updatedAt) continue
       const comments = await fetchPullRequestComments(owner, name, pr.number)
-      pullRequests.push({
+      const refreshed: PullRequest = {
         number: pr.number,
         createdAt: pr.createdAt,
+        updatedAt: pr.updatedAt,
         closedAt: pr.closedAt,
         mergedAt: pr.mergedAt,
         authorIsBot: isBot(pr.author),
         comments
-      })
+      }
+      const priorIndex = pullRequests.findIndex((candidate) => candidate.number === pr.number)
+      if (priorIndex === -1) pullRequests.push(refreshed)
+      else pullRequests[priorIndex] = refreshed
+      existingByNumber.set(pr.number, refreshed)
       if (onProgress) await onProgress(pullRequests)
     }
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor ?? undefined : undefined

@@ -6,6 +6,7 @@ export type Comment = {
 export type PullRequest = {
   number: number
   createdAt: string
+  updatedAt?: string
   closedAt: string | null
   mergedAt: string | null
   authorIsBot: boolean

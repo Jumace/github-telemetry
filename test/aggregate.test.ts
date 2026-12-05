@@ -1,9 +1,14 @@
 import { describe, expect, test } from "vitest"
 
-import { aggregate } from "../src/aggregate.js"
+import { aggregate, validateDate } from "../src/aggregate.js"
 import type { PullRequest } from "../src/model.js"
 
 describe("aggregate", () => {
+  test("rejects calendar dates that roll over", () => {
+    expect(() => validateDate("2026-02-30")).toThrow('Invalid date "2026-02-30"')
+    expect(validateDate("2024-02-29")).toBe("2024-02-29")
+  })
+
   test("calculates created, open, accumulated, and new comment metrics", () => {
     const pullRequests: PullRequest[] = [
       {

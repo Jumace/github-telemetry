@@ -52,6 +52,7 @@ The responsibilities are deliberately distinct:
 | `src/dataset/sqlite.ts` | SQLite persistence behind the `Dataset` interface. |
 | `src/dataset/memory.ts` | In-memory `Dataset` adapter for tests. |
 | `src/domain/history.ts` | Shared domain records and the dataset interface. |
+| `src/domain/repository.ts` | Normalize host-qualified repository identities independently of local paths. |
 | `src/history/line-tracker.ts` | Internally track line identities and lifecycle facts from collected diffs. |
 | `src/history/function-tracker.ts` | Internally track function identities and lifecycle facts from snapshots. |
 | `src/analysis/code-lifecycle.ts` | Aggregate the internal facts into user-facing lifecycle metrics. |
@@ -59,6 +60,8 @@ The responsibilities are deliberately distinct:
 | `src/report.ts` | Render PR activity result data as HTML. |
 | `src/render/code-lifecycle.ts` | Render code-lifecycle JSON as a standalone HTML summary. |
 | `src/repo-cli.ts` | Unified collection, analysis, and render commands. |
+| `src/config.ts` | Discover, parse, and validate the JSONC report plan. |
+| `src/run-plan.ts` | Select required collectors/analyses and assemble a multi-insight report bundle. |
 | `src/github-report-command.ts` | Direct GitHub PR activity report subcommand. |
 
 An interface is useful where behavior varies: Git versus GitHub sources, SQLite versus an in-memory dataset, and JSON versus HTML output. Keep internal helpers private until a second real adapter or caller justifies widening an interface.
@@ -67,11 +70,12 @@ An interface is useful where behavior varies: Git versus GitHub sources, SQLite 
 
 The SQLite file stores:
 
-- commits, parent SHAs, author/committer timestamps, and messages;
-- file changes, paths, statuses, counts, diff hunks, and content snapshots;
-- GitHub pull request records and available comments, keyed by repository.
+- repository identities, normalized host/namespace/name, and display names;
+- commits, parent SHAs, author/committer timestamps, and messages, keyed by repository plus SHA;
+- file changes, paths, statuses, counts, diff hunks, and content snapshots, keyed by repository and commit;
+- GitHub pull request records and available comments, keyed by repository, plus source completeness.
 
-Use one SQLite dataset per local Git repository. The dataset is local and reusable, but is not a historical mirror of every remote state. Git facts are limited to history available in the checkout; GitHub facts are limited to data currently available from the API and the last collection/refresh.
+One SQLite file supports both single- and multi-repository use; every Git fact is repository-scoped. Existing unversioned datasets migrate in place when opened with an explicit repository identity. Migration uses `PRAGMA user_version` and a transaction; ambiguous Git history is not assigned to a guessed repository. The dataset is local and reusable, but is not a historical mirror of every remote state. Git facts are limited to history available in the checkout; GitHub facts are limited to data currently available from the API.
 
 Schema changes should be backward-compatible where practical and performed during dataset open. The SQLite adapter owns storage details; analysis code should use the `Dataset` interface rather than SQL.
 
@@ -91,6 +95,8 @@ Lines are replaced as identities when a diff removes and adds a line, so their r
 
 Aggregates daily PR creation, open PR count, comments on open PRs, and new comments, including bot breakdowns. The result follows the `ReportData` JSON shape used by the HTML renderer.
 
+`run` reads `.repocrumbs.jsonc`, collects only the sources required by its requested insights, and emits one JSON report bundle with optional HTML. Group PR-activity runs continue after per-repository failures; they report errors and combine only successful repositories when `combine` is requested. Group code-lifecycle analysis remains unsupported.
+
 ## Technical Decisions
 
 - **TypeScript and Node.js:** leverage the existing codebase and type checking.
@@ -103,7 +109,8 @@ Aggregates daily PR creation, open PR count, comments on open PRs, and new comme
 
 - A checkout may be shallow or omit refs; collection cannot infer missing history.
 - GitHub collection reflects available API data, not exact historic snapshots; deleted comments cannot be recovered.
-- GitHub dataset records are reused until `--refresh` is requested.
+- Normal GitHub collection reuses PR snapshots when `updatedAt` is unchanged and refreshes changed PRs. Completed PR snapshots are saved as progress; failed collections are marked incomplete and must be resumed before analysis.
+- Group `run` currently supports GitHub PR activity only; local Git collection and code-lifecycle analysis require one repository.
 - Line identity across large rewrites or refactors is uncertain, and line revision counts are limited by replacement semantics.
 - Function identity is based on path, declaration kind, and name.
 - “Changed” is not equivalent to “fixed.” The tool reports timing and frequency only; it does not infer intent.
