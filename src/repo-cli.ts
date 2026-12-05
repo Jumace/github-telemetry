@@ -61,7 +61,7 @@ program
   }) => {
     const config = await loadConfig(options.config)
     const hasPullRequestInsight = config.insights.some((insight) =>
-      insight.type === "pr-activity" || insight.type === "pr-flow"
+      insight.type === "pr-activity" || insight.type === "pr-flow" || insight.type === "review-feedback"
     )
     if ((options.start || options.end) && !hasPullRequestInsight) {
       throw new Error("--start and --end can only override a configured PR insight.")

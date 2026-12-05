@@ -11,7 +11,10 @@ function escapeAttribute(value: string): string {
 }
 
 function insightType(name: string): ReportInsight["type"] {
-  if (name === "code-lifecycle" || name === "code-hotspots" || name === "pr-activity" || name === "pr-flow") return name
+  if (
+    name === "code-lifecycle" || name === "code-hotspots" || name === "pr-activity" ||
+    name === "pr-flow" || name === "review-feedback"
+  ) return name
   throw new Error(`HTML rendering is not supported for "${name}".`)
 }
 

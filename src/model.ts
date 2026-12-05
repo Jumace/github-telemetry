@@ -3,6 +3,13 @@ export type Comment = {
   authorIsBot: boolean
 }
 
+export type PullRequestReview = {
+  submittedAt: string
+  state: string
+  authorLogin: string | null
+  authorIsBot: boolean
+}
+
 export type PullRequest = {
   number: number
   createdAt: string
@@ -10,7 +17,9 @@ export type PullRequest = {
   closedAt: string | null
   mergedAt: string | null
   authorIsBot: boolean
+  authorLogin?: string | null
   comments: Comment[]
+  reviews?: PullRequestReview[]
 }
 
 export type PullRequestMetadata = Omit<PullRequest, "comments">

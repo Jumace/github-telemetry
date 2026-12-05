@@ -11,6 +11,7 @@ Today it can:
 - summarize when lines and TypeScript/JavaScript functions are first changed, how often functions are revised, and how long tracked identities survive;
 - summarize daily pull-request and discussion activity;
 - summarize PR creation-to-closure duration and open-PR age separately from production lead time;
+- measure time to first human review and first human approval;
 - identify frequently changed files and directories by change count and line churn;
 - run reports across multiple repositories, with optional combined PR insights;
 - save analysis results as JSON for people, scripts, and AI agents to inspect and build on;
@@ -30,7 +31,7 @@ Use RepoCrumbs when you want to:
 
 The JSON output is a useful handoff to an agent: it can inspect measured repository history and produce follow-up summaries without collecting the same source data again. The output schema is still evolving, so agent integrations should not assume it is stable yet.
 
-It is not a bug tracker or a source of definitive “time to fix” metrics. PR flow is not DORA production lead time; code hotspots are investigation signals, not defect, risk, or individual-performance scores. RepoCrumbs does not measure the full DORA, DevEx, or SPACE frameworks. It does not infer whether a change fixed a bug, and GitHub data cannot reconstruct deleted discussions or historical states that the API no longer exposes. See [Project Background](docs/PROJECT_BACKGROUND.md) and [Architecture](docs/ARCHITECTURE.md) for assumptions and limitations.
+It is not a bug tracker or a source of definitive “time to fix” metrics. PR flow is not DORA production lead time; review timing and code hotspots are team-level investigation signals, not individual-performance scores. RepoCrumbs does not measure the full DORA, DevEx, or SPACE frameworks. It does not infer whether a change fixed a bug, and GitHub data cannot reconstruct deleted discussions or historical states that the API no longer exposes. See [Project Background](docs/PROJECT_BACKGROUND.md) and [Architecture](docs/ARCHITECTURE.md) for assumptions and limitations.
 
 ## Development status
 

@@ -61,6 +61,13 @@ export type DiscussionComment = {
   authorIsBot: boolean
 }
 
+export type PullRequestReview = {
+  submittedAt: string
+  state: string
+  authorLogin: string | null
+  authorIsBot: boolean
+}
+
 export type PullRequestRecord = {
   number: number
   createdAt: string
@@ -68,7 +75,9 @@ export type PullRequestRecord = {
   closedAt: string | null
   mergedAt: string | null
   authorIsBot: boolean
+  authorLogin?: string | null
   comments: DiscussionComment[]
+  reviews?: PullRequestReview[]
 }
 
 export type Dataset = {

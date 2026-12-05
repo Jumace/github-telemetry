@@ -15,6 +15,8 @@ describe("runPlan", () => {
     const analyzeCombinedPullRequests = vi.fn(async () => ({ points: [] }))
     const analyzePullRequestFlow = vi.fn(async () => ({ completed: { count: 1 } }))
     const analyzeCombinedPullRequestFlow = vi.fn(async () => ({ completed: { count: 1 } }))
+    const analyzeReviewFeedback = vi.fn(async () => ({ cohortCount: 1 }))
+    const analyzeCombinedReviewFeedback = vi.fn(async () => ({ cohortCount: 1 }))
     const analyzeCodeHotspots = vi.fn(async () => ({ fileCount: 3 }))
     const config: RepoCrumbsConfig = {
       configPath: "/tmp/.repocrumbs.jsonc",
@@ -35,6 +37,8 @@ describe("runPlan", () => {
       analyzeCombinedPullRequests,
       analyzePullRequestFlow,
       analyzeCombinedPullRequestFlow,
+      analyzeReviewFeedback,
+      analyzeCombinedReviewFeedback,
       analyzeCodeHotspots
     })
 
@@ -78,6 +82,8 @@ describe("runPlan", () => {
       analyzeCombinedPullRequests: vi.fn(),
       analyzePullRequestFlow: vi.fn(),
       analyzeCombinedPullRequestFlow: vi.fn(),
+      analyzeReviewFeedback: vi.fn(),
+      analyzeCombinedReviewFeedback: vi.fn(),
       analyzeCodeHotspots: vi.fn()
     })
     expect(collectGitHistory).toHaveBeenCalledTimes(2)
@@ -108,6 +114,8 @@ describe("runPlan", () => {
       analyzeCombinedPullRequests: vi.fn(async (_dataset, repositories) => ({ repositories })),
       analyzePullRequestFlow: vi.fn(),
       analyzeCombinedPullRequestFlow: vi.fn(),
+      analyzeReviewFeedback: vi.fn(),
+      analyzeCombinedReviewFeedback: vi.fn(),
       analyzeCodeHotspots: vi.fn()
     })
 
@@ -145,6 +153,8 @@ describe("runPlan", () => {
       analyzeCombinedPullRequests: vi.fn(async () => ({ points: [] })),
       analyzePullRequestFlow: vi.fn(async () => ({ completed: { count: 0 } })),
       analyzeCombinedPullRequestFlow: vi.fn(async () => ({ completed: { count: 0 } })),
+      analyzeReviewFeedback: vi.fn(async () => ({ cohortCount: 1 })),
+      analyzeCombinedReviewFeedback: vi.fn(async () => ({ cohortCount: 1 })),
       analyzeCodeHotspots: vi.fn()
     })
     expect(fetchPullRequests).toHaveBeenCalledOnce()

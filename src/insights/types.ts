@@ -26,6 +26,13 @@ export type PullRequestFlowInsight = {
   combine?: boolean
 }
 
+export type ReviewFeedbackInsight = {
+  type: "review-feedback"
+  start: string
+  end: string
+  combine?: boolean
+}
+
 export type CodeHotspotsInsight = {
   type: "code-hotspots"
 } & GitHistoryOptions
@@ -34,6 +41,7 @@ export type ReportInsight =
   | CodeLifecycleInsight
   | PullRequestActivityInsight
   | PullRequestFlowInsight
+  | ReviewFeedbackInsight
   | CodeHotspotsInsight
 
 export type InsightSourceRequest =
@@ -54,6 +62,8 @@ export type InsightAnalysisServices = {
   analyzeCombinedPullRequests(dataset: Dataset, repositories: string[], start: string, end: string): Promise<unknown>
   analyzePullRequestFlow(dataset: Dataset, repository: string, start: string, end: string): Promise<unknown>
   analyzeCombinedPullRequestFlow(dataset: Dataset, repositories: string[], start: string, end: string): Promise<unknown>
+  analyzeReviewFeedback(dataset: Dataset, repository: string, start: string, end: string): Promise<unknown>
+  analyzeCombinedReviewFeedback(dataset: Dataset, repositories: string[], start: string, end: string): Promise<unknown>
   analyzeCodeHotspots(dataset: Dataset, repository: string): Promise<unknown>
 }
 

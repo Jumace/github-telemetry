@@ -19,6 +19,7 @@ describe("loadConfig", () => {
             { "type": "code-lifecycle", "branches": ["main"], "limit": 4, },
             { "type": "pr-activity", "start": "2026-01-01", "end": "2026-01-31" },
             { "type": "pr-flow", "start": "2026-01-01", "end": "2026-01-31", "combine": true },
+            { "type": "review-feedback", "start": "2026-01-01", "end": "2026-01-31", "combine": true },
             { "type": "code-hotspots", "branches": "default", "limit": 20 },
           ],
           "outputs": { "json": "out/report.json", "html": "out/report.html" },
@@ -32,6 +33,7 @@ describe("loadConfig", () => {
           { type: "code-lifecycle", branches: ["main"], limit: 4 },
           { type: "pr-activity", start: "2026-01-01", end: "2026-01-31" },
           { type: "pr-flow", start: "2026-01-01", end: "2026-01-31", combine: true },
+          { type: "review-feedback", start: "2026-01-01", end: "2026-01-31", combine: true },
           { type: "code-hotspots", branches: "default", limit: 20 }
         ],
         jsonOutput: path.join(directory, "out/report.json"),

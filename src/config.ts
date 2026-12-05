@@ -11,6 +11,7 @@ export type {
   CodeLifecycleInsight,
   PullRequestActivityInsight,
   PullRequestFlowInsight,
+  ReviewFeedbackInsight,
   ReportInsight
 } from "./insights/types.js"
 

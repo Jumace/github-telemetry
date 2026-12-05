@@ -2,7 +2,7 @@ import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 
 import { GitHubRateLimitError } from "./checkpoint.js"
-import type { Comment, PullRequest, PullRequestMetadata } from "./model.js"
+import type { Comment, PullRequest, PullRequestMetadata, PullRequestReview } from "./model.js"
 
 const execFileAsync = promisify(execFile)
 
@@ -22,6 +22,7 @@ type ApiComment = {
 type GraphqlUser = { __typename?: string; login?: string } | null
 
 type GraphqlComment = { createdAt: string; author: GraphqlUser }
+type GraphqlReview = { submittedAt: string | null; state: string; author: GraphqlUser }
 
 type GraphqlPullRequest = {
   number: number
@@ -30,11 +31,13 @@ type GraphqlPullRequest = {
   closedAt: string | null
   mergedAt: string | null
   author: GraphqlUser
+  reviews?: { nodes: GraphqlReview[]; pageInfo: { hasNextPage: boolean } }
 }
 
 type GraphqlPullRequestComments = {
   comments: { nodes: GraphqlComment[]; pageInfo: { hasNextPage: boolean } }
   reviewThreads: { nodes: { comments: { nodes: GraphqlComment[]; pageInfo: { hasNextPage: boolean } } }[]; pageInfo: { hasNextPage: boolean } }
+  reviews: { nodes: GraphqlReview[]; pageInfo: { hasNextPage: boolean } }
 }
 
 type GraphqlResponse = {
@@ -97,6 +100,10 @@ const pullRequestQuery = `query($owner: String!, $name: String!, $after: String)
 const pullRequestCommentsQuery = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
+      reviews(first: 100) {
+        nodes { submittedAt state author { __typename login } }
+        pageInfo { hasNextPage }
+      }
       comments(first: 100) {
         nodes { createdAt author { __typename login } }
         pageInfo { hasNextPage }
@@ -135,7 +142,11 @@ function graphqlComment(comment: GraphqlComment): Comment {
   return { createdAt: comment.createdAt, authorIsBot: isBot(comment.author) }
 }
 
-async function fetchPullRequestComments(owner: string, name: string, number: number): Promise<Comment[]> {
+async function fetchPullRequestDiscussion(
+  owner: string,
+  name: string,
+  number: number
+): Promise<{ comments: Comment[]; reviews: PullRequestReview[] }> {
   const result = await graphql<{ data: { repository: { pullRequest: GraphqlPullRequestComments } } }>(pullRequestCommentsQuery, {
     owner,
     name,
@@ -144,15 +155,24 @@ async function fetchPullRequestComments(owner: string, name: string, number: num
   const pullRequest = result.data.repository.pullRequest
   if (
     pullRequest.comments.pageInfo.hasNextPage ||
+    pullRequest.reviews.pageInfo.hasNextPage ||
     pullRequest.reviewThreads.pageInfo.hasNextPage ||
     pullRequest.reviewThreads.nodes.some((thread) => thread.comments.pageInfo.hasNextPage)
   ) {
-    throw new Error(`Pull request #${number} has more comments than the current GraphQL batch can retrieve.`)
+    throw new Error(`Pull request #${number} has more reviews or comments than the current GraphQL batch can retrieve.`)
   }
-  return [
-    ...pullRequest.comments.nodes,
-    ...pullRequest.reviewThreads.nodes.flatMap((thread) => thread.comments.nodes)
-  ].map(graphqlComment)
+  return {
+    comments: [
+      ...pullRequest.comments.nodes,
+      ...pullRequest.reviewThreads.nodes.flatMap((thread) => thread.comments.nodes)
+    ].map(graphqlComment),
+    reviews: pullRequest.reviews.nodes.flatMap((review) => review.submittedAt ? [{
+      submittedAt: review.submittedAt,
+      state: review.state,
+      authorLogin: review.author?.login ?? null,
+      authorIsBot: isBot(review.author)
+    }] : [])
+  }
 }
 
 export async function fetchPullRequestsGraphql(
@@ -171,8 +191,8 @@ export async function fetchPullRequestsGraphql(
     const page = result.data.repository.pullRequests
     for (const pr of page.nodes) {
       const prior = existingByNumber.get(pr.number)
-      if (prior?.updatedAt === pr.updatedAt) continue
-      const comments = await fetchPullRequestComments(owner, name, pr.number)
+      if (prior?.updatedAt === pr.updatedAt && prior.reviews !== undefined) continue
+      const { comments, reviews } = await fetchPullRequestDiscussion(owner, name, pr.number)
       const refreshed: PullRequest = {
         number: pr.number,
         createdAt: pr.createdAt,
@@ -180,7 +200,9 @@ export async function fetchPullRequestsGraphql(
         closedAt: pr.closedAt,
         mergedAt: pr.mergedAt,
         authorIsBot: isBot(pr.author),
-        comments
+        authorLogin: pr.author?.login ?? null,
+        comments,
+        reviews
       }
       const priorIndex = pullRequests.findIndex((candidate) => candidate.number === pr.number)
       if (priorIndex === -1) pullRequests.push(refreshed)

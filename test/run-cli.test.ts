@@ -53,12 +53,13 @@ const args = process.argv.slice(2).join(" ")
 require("node:fs").appendFileSync(process.env.GH_FAKE_LOG, args + "\\n")
 if (args.includes("pullRequests(first:")) {
   process.stdout.write(JSON.stringify({ data: { repository: { pullRequests: {
-    nodes: [{ number: 1, createdAt: "2026-01-02T10:00:00Z", updatedAt: process.env.GH_FAKE_UPDATED_AT || "2026-01-02T10:00:00Z", closedAt: null, mergedAt: null, author: { __typename: "User" } }],
+     nodes: [{ number: 1, createdAt: "2026-01-02T10:00:00Z", updatedAt: process.env.GH_FAKE_UPDATED_AT || "2026-01-02T10:00:00Z", closedAt: null, mergedAt: null, author: { __typename: "User", login: "author" } }],
     pageInfo: { hasNextPage: false, endCursor: null }
   } } } }))
 } else {
-  process.stdout.write(JSON.stringify({ data: { repository: { pullRequest: {
-    comments: { nodes: [], pageInfo: { hasNextPage: false } },
+   process.stdout.write(JSON.stringify({ data: { repository: { pullRequest: {
+     reviews: { nodes: [{ submittedAt: "2026-01-02T12:00:00Z", state: "APPROVED", author: { __typename: "User", login: "reviewer" } }], pageInfo: { hasNextPage: false } },
+     comments: { nodes: [], pageInfo: { hasNextPage: false } },
     reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } }
   } } } }))
 }
@@ -68,7 +69,10 @@ if (args.includes("pullRequests(first:")) {
         repositories: ["owner/one", "owner/two"],
         dataset: "data/group.sqlite",
         report: {
-          insights: [{ type: "pr-activity", start: "2026-01-01", end: "2026-01-03", combine: true }],
+          insights: [
+            { type: "pr-activity", start: "2026-01-01", end: "2026-01-03", combine: true },
+            { type: "review-feedback", start: "2026-01-01", end: "2026-01-03", combine: true }
+          ],
           outputs: { json: "out/group.json", html: "out/group.html" }
         }
       }))
@@ -81,6 +85,10 @@ if (args.includes("pullRequests(first:")) {
       expect(activity.repositories).toHaveLength(2)
       expect(activity.combined.repositories).toEqual(["github.com/owner/one", "github.com/owner/two"])
       expect(activity.combined.result.points.find((point: { date: string }) => point.date === "2026-01-02").created).toBe(2)
+      const reviewFeedback = result.insights["review-feedback"].combined.result
+      expect(reviewFeedback.firstHumanReview).toMatchObject({ count: 2, median: 0.08 })
+      expect(reviewFeedback.firstHumanApproval).toMatchObject({ count: 2, median: 0.08 })
+      expect(await readFile(logPath, "utf8")).toContain("reviews(first: 100)")
       expect(await readFile(path.join(directory, "out/group.html"), "utf8")).toContain("Combined result includes github.com/owner/one, github.com/owner/two")
 
       await writeFile(logPath, "")

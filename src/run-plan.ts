@@ -2,6 +2,7 @@ import { analyzeCodeLifecycle } from "./insights/code-lifecycle/analyze.js"
 import { analyzeCodeHotspots } from "./insights/code-hotspots/analyze.js"
 import { analyzeCombinedPullRequestActivity, analyzePullRequestActivity } from "./insights/pr-activity/analyze.js"
 import { analyzeCombinedPullRequestFlow, analyzePullRequestFlow } from "./insights/pr-flow/analyze.js"
+import { analyzeCombinedReviewFeedback, analyzeReviewFeedback } from "./insights/review-feedback/analyze.js"
 import { collectSource } from "./collection/source-registry.js"
 import type { SourceCollectionServices } from "./collection/source-registry.js"
 import type { RepoCrumbsConfig } from "./config.js"
@@ -47,6 +48,8 @@ const defaultDependencies: RunDependencies = {
   analyzeCombinedPullRequests: analyzeCombinedPullRequestActivity,
   analyzePullRequestFlow,
   analyzeCombinedPullRequestFlow,
+  analyzeReviewFeedback,
+  analyzeCombinedReviewFeedback,
   analyzeCodeHotspots
 }
 
