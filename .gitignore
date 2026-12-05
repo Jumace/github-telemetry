@@ -2,5 +2,4 @@ node_modules/
 dist/
 reports/
 .repocrumbs/
-.github-telemetry/
 .DS_Store
