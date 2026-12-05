@@ -1,4 +1,4 @@
-# RepoCrumbs
+# RepoCrumbs 🍞
 
 RepoCrumbs is a local tool for exploring what happened in a software repository. It collects Git history and GitHub pull-request discussions into a reusable SQLite dataset, then runs analyses against those facts. Analyses produce JSON; supported results can also be rendered as standalone HTML.
 
