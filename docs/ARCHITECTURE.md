@@ -16,10 +16,13 @@ RepoCrumbs is organized around user-facing insights. Each insight declares its c
 ## Overall Structure
 
 ```text
-Local Git ──────┐
-Remote Git ─────┼─ collectors ─> SQLite dataset ─> analyses ─> JSON ─> renderers
-GitHub API ─────┘                reusable facts               optional HTML
+Plan-driven: CLI -> insight source requirements -> collectors -> SQLite -> analyses -> JSON -> optional HTML
+Direct PR report: CLI -> GitHub GraphQL/cache -> aggregation -> standalone HTML
 ```
+
+The diagram below follows both execution paths. Select a step to focus its nodes; use the step list and controls to explore it without relying on the diagram alone.
+
+<!-- architecture-walkthrough -->
 
 The responsibilities are deliberately distinct:
 

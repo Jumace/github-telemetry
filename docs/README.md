@@ -1,6 +1,7 @@
 # Documentation
 
 This documentation follows the chapter structure of [deven-org/documentation-skeleton](https://github.com/deven-org/documentation-skeleton).
+The same Markdown pages are synced into the [published RepoCrumbs documentation site](https://jumace.github.io/repocrumbs/) during the site build.
 
 ## Chapters
 

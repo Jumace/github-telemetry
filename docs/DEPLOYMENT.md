@@ -1,6 +1,6 @@
 # Deployment
 
-RepoCrumbs is currently a local CLI tool; it has no hosted service or server deployment.
+RepoCrumbs is a local CLI tool; its data collection and analysis run on the user's machine. The project also publishes its documentation as a static GitHub Pages site.
 
 ## Runtime requirements
 
@@ -33,6 +33,21 @@ By convention, keep the dataset in `.repocrumbs/` and generated JSON/HTML in `re
 
 The SQLite dataset may contain repository history, author metadata, pull request details, and discussion comments. Store it according to the repository's privacy requirements. Authentication is delegated to GitHub CLI; do not place tokens in command arguments or commit them to the repository.
 
-## Release/deployment status
+## Documentation site
 
-There is no automated release or hosted deployment process currently defined. The current repository is private and versioned as an application/tool under active development.
+The standalone Starlight site is in `docs-site/`. Its Markdown pages are generated from the canonical files in `docs/` before development and production builds.
+
+```sh
+cd docs-site
+pnpm install --frozen-lockfile
+pnpm build
+pnpm dev
+```
+
+The GitHub Actions workflow in `.github/workflows/docs.yml` builds the site on pushes to `main` that change documentation or site configuration, and deploys it to GitHub Pages. The expected project-site URL is [jumace.github.io/repocrumbs](https://jumace.github.io/repocrumbs/).
+
+In the repository settings, configure Pages to use **GitHub Actions** as its build and deployment source. No custom domain is required.
+
+## CLI release status
+
+The CLI does not have an automated release or hosted application deployment process. It remains under active development.

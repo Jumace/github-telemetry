@@ -39,6 +39,7 @@ This is an early-stage project under active development, not a stable analytics 
 
 ## Start here
 
+- [Documentation site](https://jumace.github.io/repocrumbs/) — browsable project guides.
 - [Get Started](docs/GET_STARTED.md) — install, collect, analyze, and render.
 - [Project Background](docs/PROJECT_BACKGROUND.md) — the idea and goals.
 - [Architecture](docs/ARCHITECTURE.md) — data flow, modules, and design decisions.
@@ -49,6 +50,8 @@ This is an early-stage project under active development, not a stable analytics 
 - [Code of Conduct](docs/CODE_OF_CONDUCT.md).
 
 Node.js 22.5 or newer and pnpm 12.23.0 are required. The pnpm version is pinned in `package.json`; Node.js provides the built-in `node:sqlite` module.
+
+To preview the documentation site locally, run `pnpm install` and `pnpm dev` from `docs-site/`.
 
 Generated analysis JSON and HTML reports belong in `reports/`; Git ignores that directory. Local collection data belongs in `.repocrumbs/`, which is also ignored.
 

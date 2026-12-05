@@ -3,3 +3,6 @@ dist/
 reports/
 .repocrumbs/
 .DS_Store
+docs-site/node_modules/
+docs-site/dist/
+docs-site/.astro/
